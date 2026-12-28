@@ -139,4 +139,5 @@
     <string name="show_hashes">显示摘要</string>
     <string name="hide_hashes">收起摘要</string>
     <string name="view_verification">查看验证详情</string>
+    <string name="chip_copied">已复制</string>
 </resources>
