@@ -1,50 +1,52 @@
-# e-Passport NFC Reader
+# Passport NFC
 
-[![Get it on Google Play](http://www.tananaev.com/badges/google-play.svg)](https://play.google.com/store/apps/details?id=com.tananaev.passportreader) [![Get it on F-Droid](http://www.tananaev.com/badges/f-droid.svg)](https://f-droid.org/packages/com.tananaev.passportreader)
+Android app for reading and verifying ICAO 9303 e-passports over NFC. Package ID: `com.moraxyc.passportreader`.
 
-e-Passport NFC Reader is an Android app for reading electronic passports through your device's NFC chip. It communicates with the passport's embedded chip to retrieve the data stored on it, which can be useful for identity verification and exploring the contents of biometric travel documents.
+## Features
 
-## Reading a passport
+- **Overview**: Identity fields, portrait and remaining validity. Full dates entered on the scan form disambiguate two-digit MRZ years; a full date of birth in DG11 takes precedence.
+- **Verification**: Validates data group hashes, EF.SOD CMS signature, and the document signer against the bundled CSCA master list, then checks revocation against a signed ICAO CRL. Fingerprints (DG3) and iris records (DG4) require terminal authorization and are skipped. Chip authentication is reported separately.
+- **Chip**: MRZ, chip images, security protocols, raw chip file hex viewer and `EF_SOD.bin` export (treat exported files as sensitive).
 
-The overview shows identity details, the portrait and remaining validity. The reader uses the full dates entered on the scan form to disambiguate two-digit MRZ years. A full date of birth in DG11 takes precedence. Dates must agree with the MRZ.
+## Intent API
 
-Open **Verification** to inspect the CSCA trust anchor, document signer, EF.SOD signature, revocation list and data group hashes. Only groups actually read are checked. Fingerprints (DG3) and iris records (DG4) require terminal authorization and are skipped.
+External callers can launch `com.moraxyc.passportreader.REQUEST`.
 
-Open **Chip** to view the machine-readable zone, images, protocols and file inventory. **Save EF_SOD.bin** writes the original EF.SOD bytes to a location you choose. This file contains the passport’s signed data group hashes and can identify a document. Treat it as sensitive.
+- `passiveAuth`: only `Pass` indicates full passive authentication success.
+- `revocation`: `NOT_REVOKED`, `REVOKED`, `UNKNOWN` or `NOT_CHECKED` (local verification failed).
 
-## Authentication results
+See [PRIVACY.md](PRIVACY.md) for network and storage behavior.
 
-The reader checks the data groups, the signed security object and the document signer against the bundled CSCA master list. It then checks the signer against a current, signed ICAO revocation list. A revoked certificate fails passive authentication. If the list is unavailable or cannot be verified, passive authentication is unknown. Chip authentication is optional and reported separately.
+## CSCA Master List
 
-For callers using `com.tananaev.passportreader.REQUEST`, the `revocation` result is `NOT_REVOKED`, `REVOKED`, `UNKNOWN` or `NOT_CHECKED` (local verification failed). Only `Pass` in `passiveAuth` indicates success. See [Privacy](PRIVACY.md).
+The bundled trust store lives at `app/src/main/assets/masterList`.
 
-## Contacts
+- **Automated monthly PR**: `.github/workflows/update-masterlist.yml` fetches and verifies the German BSI CSCA Master List via `scripts/update_masterlist.py --source bsi`.
+- **Manual ICAO import**: Download the ICAO Master List (`.ml`) or ICAO PKD LDIF (`icaopkd-002-complete-*.ldif`) after completing ICAO's terms/CAPTCHA, then run:
 
-Author - Anton Tananaev ([anton.tananaev@gmail.com](mailto:anton.tananaev@gmail.com))
+```bash
+python3 scripts/update_masterlist.py --input path/to/file.ml
+```
+
+## Build & Release
+
+```bash
+./gradlew testDebugUnitTest assembleDebug
+# or with Nix:
+nix-shell --run "./gradlew testDebugUnitTest assembleDebug"
+```
+
+Release builds sign the APK when `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` are set. Pushing a `v*` tag triggers `.github/workflows/release.yml`, which verifies tests and APK signature using repository secrets (`RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`) and publishes the APK to GitHub Releases.
 
 ## Dependencies
 
-Note that the app includes following third party dependencies:
-
-- JMRTD - [LGPL 3.0 License](https://www.gnu.org/licenses/lgpl-3.0.en.html)
-- SCUBA (Smart Card Utils) - [LGPL 3.0 License](https://www.gnu.org/licenses/lgpl-3.0.en.html)
-- Spongy Castle - MIT-based [Bouncy Castle Licence](https://www.bouncycastle.org/licence.html)
-- JP2 for Android - [BSD 2-Clause License](https://opensource.org/licenses/BSD-2-Clause)
-- JNBIS - [Apache 2.0 License](https://www.apache.org/licenses/LICENSE-2.0)
-- Material Components for Android - [Apache 2.0 License](https://www.apache.org/licenses/LICENSE-2.0)
+- JMRTD (LGPL 3.0)
+- SCUBA (LGPL 3.0)
+- Spongy Castle / Bouncy Castle (Bouncy Castle Licence)
+- JP2 for Android (BSD 2-Clause)
+- JNBIS (Apache 2.0)
+- Material Components for Android (Apache 2.0)
 
 ## License
 
-    Apache License, Version 2.0
-
-    Licensed under the Apache License, Version 2.0 (the "License");
-    you may not use this file except in compliance with the License.
-    You may obtain a copy of the License at
-
-        http://www.apache.org/licenses/LICENSE-2.0
-
-    Unless required by applicable law or agreed to in writing, software
-    distributed under the License is distributed on an "AS IS" BASIS,
-    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-    See the License for the specific language governing permissions and
-    limitations under the License.
+Licensed under the [Apache License 2.0](LICENSE). Forked from [tananaev/passport-reader](https://github.com/tananaev/passport-reader).
