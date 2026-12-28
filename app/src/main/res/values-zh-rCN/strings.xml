@@ -16,6 +16,8 @@
     <string name="info_verifying">正在验证签名，可以移开手机了。</string>
     <string name="error_input">请填完三项信息后再读取。</string>
     <string name="error_read">读取失败。请核对信息，将手机贴紧护照后重试。</string>
+    <string name="error_auth">芯片认证未通过，请核对护照号码、出生日期和有效期。</string>
+    <string name="error_tag_lost">读取中断，请将手机贴紧护照并保持不动。</string>
     <string name="result_title">护照详情</string>
     <string name="verification">验证</string>
     <string name="photo">护照照片</string>

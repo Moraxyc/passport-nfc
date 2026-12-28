@@ -17,6 +17,7 @@ package com.moraxyc.passportreader
 
 import android.app.Application
 import android.graphics.Bitmap
+import android.nfc.TagLostException
 import android.nfc.tech.IsoDep
 import android.util.Base64
 import android.util.Log
@@ -33,6 +34,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.sf.scuba.smartcards.CardServiceException
+import org.jmrtd.AccessDeniedException
 import org.jmrtd.BACKeySpec
 import java.time.LocalDate
 
@@ -43,11 +46,32 @@ internal enum class Authentication(val wireValue: String, @get:StringRes val lab
     UNSUPPORTED("Not supported", R.string.unsupported),
 }
 
+internal enum class ScanError(@get:StringRes val message: Int) {
+    AUTH_FAILED(R.string.error_auth),
+    TAG_LOST(R.string.error_tag_lost),
+    READ_FAILED(R.string.error_read),
+}
+
+internal fun classifyScanError(error: Throwable): ScanError {
+    for (cause in generateSequence(error) { it.cause }) {
+        when (cause) {
+            is AccessDeniedException -> return ScanError.AUTH_FAILED
+            is TagLostException -> return ScanError.TAG_LOST
+            is CardServiceException -> {
+                if (cause.sw == 0x6984 || cause.sw == 0x6300) {
+                    return ScanError.AUTH_FAILED
+                }
+            }
+        }
+    }
+    return ScanError.READ_FAILED
+}
+
 internal sealed interface ScanState {
     data object Idle : ScanState
     data object Reading : ScanState
     data object Verifying : ScanState
-    data object Failed : ScanState
+    data class Failed(val error: ScanError) : ScanState
     class Complete(
         val passport: PassportData,
         val verification: Verification?,
@@ -99,7 +123,7 @@ internal class ScanViewModel(application: Application) : AndroidViewModel(applic
             } catch (e: Exception) {
                 if (!isActive) return@launch
                 Log.w(TAG, "Passport read failed", e)
-                mutableState.value = ScanState.Failed
+                mutableState.value = ScanState.Failed(classifyScanError(e))
             } finally {
                 if (scanJob === coroutineContext[Job]) {
                     scanJob = null

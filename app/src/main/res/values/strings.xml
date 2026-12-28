@@ -16,6 +16,8 @@
     <string name="info_verifying">Verifying signatures…\nYou can move your phone now.</string>
     <string name="error_input">Complete all three fields before scanning.</string>
     <string name="error_read">Could not read the chip. Check the details and hold your phone still against the passport.</string>
+    <string name="error_auth">Chip rejected the passport details. Check the passport number, date of birth and date of expiry.</string>
+    <string name="error_tag_lost">Connection lost while reading. Hold your phone still against the passport.</string>
     <string name="result_title">Passport</string>
     <string name="verification">Verification</string>
     <string name="photo">Passport photo</string>

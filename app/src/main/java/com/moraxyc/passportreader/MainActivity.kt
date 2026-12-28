@@ -294,9 +294,9 @@ class MainActivity : AppCompatActivity() {
             ScanState.Idle -> Unit
             ScanState.Reading -> binding.progressText.setText(R.string.info_loading)
             ScanState.Verifying -> binding.progressText.setText(R.string.info_verifying)
-            ScanState.Failed -> {
+            is ScanState.Failed -> {
                 scanner.reset()
-                Snackbar.make(binding.root, R.string.error_read, Snackbar.LENGTH_LONG).show()
+                Snackbar.make(binding.root, state.error.message, Snackbar.LENGTH_LONG).show()
             }
             is ScanState.Complete -> {
                 resultScreen = ResultScreen(this, binding.resultHost, state, restoredTab, scanner::reset) {
