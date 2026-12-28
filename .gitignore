@@ -1,6 +1,26 @@
-.gradle
-.idea
-.DS_Store
+# Gradle / Kotlin / Android
+.gradle/
+.kotlin/
+build/
+captures/
+.cxx/
+.navigation/
 local.properties
+
+# Signing keys
+*.keystore
+*.jks
+*.p12
+*.pem
+
+# IDE / OS
+.idea/
 *.iml
-build
+.DS_Store
+
+# Nix / Python
+result
+result-*
+.direnv/
+__pycache__/
+*.py[cod]
