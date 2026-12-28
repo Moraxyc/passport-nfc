@@ -43,6 +43,9 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
+internal fun formatMrzName(identifier: String): String =
+    identifier.split('<', ' ').filter { it.isNotBlank() }.joinToString(" ")
+
 abstract class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
@@ -173,8 +176,8 @@ abstract class MainActivity : AppCompatActivity() {
 
     private fun showResult(result: ScanState.Complete) {
         val data = Intent().apply {
-            putExtra(ResultActivity.KEY_FIRST_NAME, result.mrz.secondaryIdentifier.replace("<", " "))
-            putExtra(ResultActivity.KEY_LAST_NAME, result.mrz.primaryIdentifier.replace("<", " "))
+            putExtra(ResultActivity.KEY_FIRST_NAME, formatMrzName(result.mrz.secondaryIdentifier))
+            putExtra(ResultActivity.KEY_LAST_NAME, formatMrzName(result.mrz.primaryIdentifier))
             putExtra(ResultActivity.KEY_GENDER, result.mrz.gender.toString())
             putExtra(ResultActivity.KEY_STATE, result.mrz.issuingState)
             putExtra(ResultActivity.KEY_NATIONALITY, result.mrz.nationality)
