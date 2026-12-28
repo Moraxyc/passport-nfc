@@ -21,28 +21,45 @@ import java.util.concurrent.TimeUnit
 
 internal enum class Revocation { NOT_CHECKED, UNKNOWN, REVOKED, NOT_REVOKED }
 
+internal class CrlResult(
+    val status: Revocation,
+    val url: URL? = null,
+    val issued: Date? = null,
+    val nextUpdate: Date? = null,
+    val revokedAt: Date? = null,
+)
+
 internal class RevocationChecker(private val download: (URL) -> ByteArray = ::downloadCrl) {
-    private var cached: X509CRL? = null
-    private var fetchedAt = 0L
+    private class VerifiedList(val crl: X509CRL, val url: URL, val fetchedAt: Long) {
+        fun check(signer: X509Certificate): CrlResult {
+            val entry = crl.getRevokedCertificate(signer.serialNumber)
+            val status = if (entry != null) Revocation.REVOKED else Revocation.NOT_REVOKED
+            return CrlResult(status, url, crl.thisUpdate, crl.nextUpdate, entry?.revocationDate)
+        }
+    }
+
+    private var cached: VerifiedList? = null
 
     @Synchronized
-    fun check(signer: X509Certificate, issuers: List<X509Certificate>, now: Date = Date()): Revocation {
+    fun check(signer: X509Certificate, issuers: List<X509Certificate>, now: Date = Date()): CrlResult {
         val issuer = signer.issuerX500Principal
         val authorities = issuers.filter { it.subjectX500Principal == issuer }
-        if (authorities.isEmpty()) return Revocation.UNKNOWN
-        cached?.let { crl ->
-            if (now.time - fetchedAt in 0 until TimeUnit.HOURS.toMillis(1) &&
+        if (authorities.isEmpty()) return CrlResult(Revocation.UNKNOWN)
+        cached?.let { list ->
+            val crl = list.crl
+            if (now.time - list.fetchedAt in 0 until TimeUnit.HOURS.toMillis(1) &&
                 crl.issuerX500Principal == issuer && crl.currentAt(now) && authorities.any { it.signed(crl, now) }
-            ) return crl.status(signer)
+            ) return list.check(signer)
         }
         val file = try {
             crlFile(signer, authorities)
         } catch (_: IllegalArgumentException) {
             null
-        } ?: return Revocation.UNKNOWN
+        } ?: return CrlResult(Revocation.UNKNOWN)
         for (mirror in listOf(1, 2)) {
             try {
-                val bytes = download(URL("https://pkddownload$mirror.icao.int/CRLs/$file.crl"))
+                val url = URL("https://pkddownload$mirror.icao.int/CRLs/$file.crl")
+                val bytes = download(url)
                 val factory = CertificateFactory.getInstance("X.509", passportProvider)
                 val crl = factory.generateCRL(bytes.inputStream()) as X509CRL
                 if (crl.issuerX500Principal != issuer || !crl.currentAt(now)) continue
@@ -53,20 +70,17 @@ internal class RevocationChecker(private val download: (URL) -> ByteArray = ::do
 
                 // After CSCA rollover the current CRL also covers older DSCs from the same issuer.
                 if (authorities.none { it.signed(crl, now) }) continue
-                cached = crl
-                fetchedAt = now.time
-                return crl.status(signer)
+                val list = VerifiedList(crl, url, now.time)
+                cached = list
+                return list.check(signer)
             } catch (_: Exception) {
                 // A mirror may be offline or return malformed data. Try the other one.
             }
         }
-        return Revocation.UNKNOWN
+        return CrlResult(Revocation.UNKNOWN)
     }
 
     private fun X509CRL.currentAt(now: Date) = !thisUpdate.after(now) && nextUpdate?.after(now) == true
-
-    private fun X509CRL.status(signer: X509Certificate) =
-        if (isRevoked(signer)) Revocation.REVOKED else Revocation.NOT_REVOKED
 
     private fun X509Certificate.signed(crl: X509CRL, now: Date): Boolean {
         if (basicConstraints < 0 || keyUsage?.get(6) == false) return false

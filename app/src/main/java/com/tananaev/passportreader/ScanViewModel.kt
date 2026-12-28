@@ -176,8 +176,11 @@ internal class ScanViewModel(application: Application) : AndroidViewModel(applic
         }
         val app = getApplication<MainApplication>()
         val revocation = try {
-            val signer = app.trust.authenticate(passport.sod, passport.groups)
-            app.revocationChecker.check(signer, app.trust.issuers(signer))
+            val verification = app.trust.verify(passport.sod, passport.groups)
+            val signer = verification.signer
+            if (verification.authenticated && signer != null) {
+                app.revocationChecker.check(signer, app.trust.issuers(signer)).status
+            } else Revocation.NOT_CHECKED
         } catch (e: Exception) {
             Log.w(TAG, "Passive authentication failed", e)
             Revocation.NOT_CHECKED

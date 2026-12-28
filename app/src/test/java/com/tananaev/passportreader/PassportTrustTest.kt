@@ -24,10 +24,19 @@ class PassportTrustTest {
         val digest = MessageDigest.getInstance("SHA-256")
         val hashes = groups.mapValues { digest.digest(it.value) }
         val sod = SODFile("SHA-256", "SHA256withRSA", hashes, keys.private, signer)
-        assertEquals(signer, trust.authenticate(sod, groups))
-        assertThrows(IllegalArgumentException::class.java) {
-            trust.authenticate(sod, groups + (14 to byteArrayOf(0)))
-        }
+        val verified = trust.verify(sod, groups)
+        assertEquals(signer, verified.signer)
+        assertEquals(issuer.certificate, verified.anchor)
+        assertEquals(true, verified.authenticated)
+        val altered = trust.verify(sod, groups + (14 to byteArrayOf(0)))
+        assertEquals(false, altered.authenticated)
+        assertEquals(mapOf(1 to true, 2 to true, 14 to false), altered.groupMatches)
+        assertEquals(false, trust.verify(sod, groups - 2).authenticated)
+        val other = TestIssuer().certificate
+        val untrusted = PassportTrust(CscaMasterList(arrayOf(Certificate.getInstance(other.encoded))).encoded.inputStream())
+        val rejected = untrusted.verify(sod, groups)
+        assertEquals(null, rejected.anchor)
+        assertEquals(false, rejected.authenticated)
     }
 
     @Test fun rejectsCaExpiredAndUntrustedSigners() {

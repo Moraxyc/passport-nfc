@@ -45,7 +45,10 @@ class RevocationCheckerTest {
             if (requests.size == 1) throw IOException()
             crl(revoked = true)
         }
-        assertEquals(Revocation.REVOKED, checker.check(signer, issuers, now))
+        val result = checker.check(signer, issuers, now)
+        assertEquals(Revocation.REVOKED, result.status)
+        assertEquals(requests.last(), result.url.toString())
+        assertEquals(Date(now.time - 10000), result.revokedAt)
         assertEquals(listOf("https://pkddownload1.icao.int/CRLs/CHN.crl",
             "https://pkddownload2.icao.int/CRLs/CHN.crl"), requests)
     }
@@ -57,16 +60,16 @@ class RevocationCheckerTest {
             if (calls > 1) throw IOException()
             crl()
         }
-        assertEquals(Revocation.NOT_REVOKED, checker.check(signer, issuers, now))
-        assertEquals(Revocation.NOT_REVOKED, checker.check(signer, issuers, now))
+        assertEquals(Revocation.NOT_REVOKED, checker.check(signer, issuers, now).status)
+        assertEquals(Revocation.NOT_REVOKED, checker.check(signer, issuers, now).status)
         assertEquals(1, calls)
-        assertEquals(Revocation.UNKNOWN, checker.check(signer, issuers, Date(now.time + 10000)))
+        assertEquals(Revocation.UNKNOWN, checker.check(signer, issuers, Date(now.time + 10000)).status)
     }
 
     @Test fun rejectsStaleFutureWrongKeyPartialAndMalformedLists() {
         for (invalid in listOf(crl(end = 0), crl(start = 1000), crl(TestIssuer()),
                 crl(delta = true), byteArrayOf(1))) {
-            assertEquals(Revocation.UNKNOWN, RevocationChecker { invalid }.check(signer, issuers, now))
+            assertEquals(Revocation.UNKNOWN, RevocationChecker { invalid }.check(signer, issuers, now).status)
         }
     }
 }
