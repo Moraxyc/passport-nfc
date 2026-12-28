@@ -33,6 +33,7 @@ internal class ResultScreen(
     private val result: ScanState.Complete,
     initialTab: Int,
     reset: () -> Unit,
+    export: () -> Unit,
 ) {
     private val binding = ScanResultBinding.inflate(activity.layoutInflater, host, true)
     private val passport = result.passport
@@ -40,6 +41,7 @@ internal class ResultScreen(
 
     init {
         binding.scanAgain.setOnClickListener { reset() }
+        binding.exportSod.setOnClickListener { export() }
         bindSummary()
         bindIdentity()
         val sections = listOf(binding.overview, binding.verification, binding.chip)

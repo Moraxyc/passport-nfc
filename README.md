@@ -4,6 +4,14 @@
 
 e-Passport NFC Reader is an Android app for reading electronic passports through your device's NFC chip. It communicates with the passport's embedded chip to retrieve the data stored on it, which can be useful for identity verification and exploring the contents of biometric travel documents.
 
+## Reading a passport
+
+The overview shows identity details, the portrait and remaining validity. The reader uses the full dates entered on the scan form to disambiguate two-digit MRZ years. A full date of birth in DG11 takes precedence. Dates must agree with the MRZ.
+
+Open **Verification** to inspect the CSCA trust anchor, document signer, EF.SOD signature, revocation list and data group hashes. Only groups actually read are checked. Fingerprints (DG3) and iris records (DG4) require terminal authorization and are skipped.
+
+Open **Chip** to view the machine-readable zone, images, protocols and file inventory. **Save EF_SOD.bin** writes the original EF.SOD bytes to a location you choose. This file contains the passport’s signed data group hashes and can identify a document. Treat it as sensitive.
+
 ## Authentication results
 
 The reader checks the data groups, the signed security object and the document signer against the bundled CSCA master list. It then checks the signer against a current, signed ICAO revocation list. A revoked certificate fails passive authentication. If the list is unavailable or cannot be verified, passive authentication is unknown. Chip authentication is optional and reported separately.

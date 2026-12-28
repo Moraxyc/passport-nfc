@@ -41,6 +41,9 @@
     <string name="scan_again">Scan again</string>
     <string name="overview">Overview</string>
     <string name="chip">Chip</string>
+    <string name="export_sod">Save EF_SOD.bin</string>
+    <string name="export_done">EF.SOD saved</string>
+    <string name="export_failed">Could not save EF.SOD</string>
     <string name="chain">Chain of trust</string>
     <string name="anchor">Country signing authority · CSCA</string>
     <string name="signer">Document signer · DSC</string>

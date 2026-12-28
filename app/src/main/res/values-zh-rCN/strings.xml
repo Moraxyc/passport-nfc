@@ -41,6 +41,9 @@
     <string name="scan_again">再次读取</string>
     <string name="overview">概览</string>
     <string name="chip">芯片</string>
+    <string name="export_sod">导出 EF_SOD.bin</string>
+    <string name="export_done">已保存 EF.SOD</string>
+    <string name="export_failed">保存 EF.SOD 失败</string>
     <string name="chain">信任链</string>
     <string name="anchor">国家签名认证机构 · CSCA</string>
     <string name="signer">证件签名证书 · DSC</string>

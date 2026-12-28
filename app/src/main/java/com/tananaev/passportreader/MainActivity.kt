@@ -25,7 +25,9 @@ import android.nfc.tech.IsoDep
 import android.os.Bundle
 import android.preference.PreferenceManager
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.core.view.WindowInsetsCompat
@@ -33,6 +35,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputLayout
@@ -40,6 +43,9 @@ import com.tananaev.passportreader.databinding.ActivityMainBinding
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jmrtd.BACKey
 
 internal fun formatMrzName(identifier: String): String =
@@ -55,6 +61,25 @@ abstract class MainActivity : AppCompatActivity() {
     }
     private var restoredTab = 0
     private var resultScreen: ResultScreen? = null
+    private val exportSod = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream"),
+    ) { uri ->
+        val scan = scanner.state.value as? ScanState.Complete
+        if (uri != null && scan != null) {
+            lifecycleScope.launch {
+                val message = withContext(Dispatchers.IO) {
+                    try {
+                        val stream = checkNotNull(contentResolver.openOutputStream(uri, "wt"))
+                        stream.use { it.write(scan.passport.files.sodBytes) }
+                        R.string.export_done
+                    } catch (_: Exception) {
+                        R.string.export_failed
+                    }
+                }
+                Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -182,7 +207,9 @@ abstract class MainActivity : AppCompatActivity() {
                 if (callingActivity != null) {
                     returnResult(state)
                 } else {
-                    resultScreen = ResultScreen(this, binding.resultHost, state, restoredTab, scanner::reset)
+                    resultScreen = ResultScreen(this, binding.resultHost, state, restoredTab, scanner::reset) {
+                        exportSod.launch("EF_SOD.bin")
+                    }
                     restoredTab = 0
                 }
             }
