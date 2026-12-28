@@ -143,4 +143,22 @@
     <string name="show_hashes">Show digests</string>
     <string name="hide_hashes">Hide digests</string>
     <string name="view_verification">View verification details</string>
+    <string name="scan_mrz_button">Scan passport page</string>
+    <string name="scan_mrz_title">Scan passport page</string>
+    <string name="scan_mrz_hint">Align the two code lines at the bottom of the passport.</string>
+    <string name="scan_mrz_crop_hint">Drag and zoom to place the two code lines inside the frame.</string>
+    <string name="choose_photo">Choose photo</string>
+    <string name="choose_photo_fallback_hint">You can also choose a passport photo from your gallery.</string>
+    <string name="rotate_photo">Rotate</string>
+    <string name="recognize_crop">Recognize</string>
+    <string name="recognizing_photo">Reading photo…</string>
+    <string name="photo_load_failed">Could not open the selected photo.</string>
+    <string name="mrz_not_found">No valid machine-readable zone found. Adjust the frame and try again.</string>
+    <string name="mrz_filled">Passport details filled.</string>
+    <string name="close">Close</string>
+    <string name="toggle_torch">Toggle flashlight</string>
+    <string name="camera_permission_hint">Allow camera access to scan the passport page.</string>
+    <string name="no_camera_hint">No rear camera available on this device.</string>
+    <string name="grant_camera_permission">Allow camera</string>
+    <string name="open_app_settings">App settings</string>
 </resources>

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-The app stores the passport number, date of birth and expiry date in device preferences. It reads the chip and verifies signatures locally.
+The app stores the passport number, date of birth and expiry date in device preferences. When you scan a passport page with the camera or choose a photo, optical recognition runs locally in memory using Google ML Kit's bundled model and only the three extracted fields are saved. ML Kit's direct-upload datatransport components are removed from the app manifest. It reads the chip and verifies signatures locally.
 
 If you export `EF_SOD.bin`, the system document picker writes a copy of the signed security object to your chosen destination.
 

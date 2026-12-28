@@ -141,4 +141,22 @@
     <string name="show_hashes">显示摘要</string>
     <string name="hide_hashes">收起摘要</string>
     <string name="view_verification">查看验证详情</string>
+    <string name="scan_mrz_button">扫描护照信息页</string>
+    <string name="scan_mrz_title">扫描护照信息页</string>
+    <string name="scan_mrz_hint">将护照底部的两行机读码对准框内。</string>
+    <string name="scan_mrz_crop_hint">拖动缩放，将两行机读码移入框内后点击识别。</string>
+    <string name="choose_photo">从相册选择</string>
+    <string name="choose_photo_fallback_hint">也可以直接从相册选择护照信息页照片。</string>
+    <string name="rotate_photo">旋转</string>
+    <string name="recognize_crop">识别</string>
+    <string name="recognizing_photo">正在识别照片…</string>
+    <string name="photo_load_failed">无法打开所选照片。</string>
+    <string name="mrz_not_found">未识别到有效机读码，请调整位置后重试。</string>
+    <string name="mrz_filled">已填入护照信息。</string>
+    <string name="close">关闭</string>
+    <string name="toggle_torch">切换闪光灯</string>
+    <string name="camera_permission_hint">需要相机权限才能扫描护照信息页。</string>
+    <string name="no_camera_hint">此设备没有可用的后置摄像头。</string>
+    <string name="grant_camera_permission">授予相机权限</string>
+    <string name="open_app_settings">应用设置</string>
 </resources>

@@ -74,6 +74,24 @@ class MainActivity : AppCompatActivity() {
     private var resultScreen: ResultScreen? = null
     private var previousState: ScanState? = null
     private var visiblePane: View? = null
+    private val scanMrz = registerForActivityResult(MrzScanActivity.Contract()) { key ->
+        if (key != null) {
+            val birth = key.dateOfBirth.toString()
+            val expiry = key.dateOfExpiry.toString()
+            binding.inputPassportNumber.setText(key.documentNumber)
+            binding.inputDateOfBirth.setText(birth)
+            binding.inputExpirationDate.setText(expiry)
+            preferences.edit {
+                putString(KEY_PASSPORT_NUMBER, key.documentNumber)
+                putString(KEY_BIRTH_DATE, birth)
+                putString(KEY_EXPIRATION_DATE, expiry)
+            }
+            setFieldError(binding.inputPassportNumberLayout, null)
+            setFieldError(binding.inputDateOfBirthLayout, null)
+            setFieldError(binding.inputExpirationDateLayout, null)
+            Snackbar.make(binding.root, R.string.mrz_filled, Snackbar.LENGTH_SHORT).show()
+        }
+    }
     private val exportSod = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri ->
@@ -116,6 +134,7 @@ class MainActivity : AppCompatActivity() {
         }
         bindDate(binding.inputDateOfBirthLayout, KEY_BIRTH_DATE, restrictToPast = true)
         bindDate(binding.inputExpirationDateLayout, KEY_EXPIRATION_DATE, restrictToPast = false)
+        binding.scanMrzButton.setOnClickListener { scanMrz.launch(Unit) }
         binding.nfcSettings.setOnClickListener { startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) }
     }
 
