@@ -15,5 +15,4 @@ jnbis = "com.github.mhshams:jnbis:1.1.0"
 bcpkix-jdk15on = "org.bouncycastle:bcpkix-jdk15on:1.65"
 
 [plugins]
-android-application = { id = "com.android.application", version = "8.13.0" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version = "2.2.20" }
+android-application = { id = "com.android.application", version = "9.5.3" }

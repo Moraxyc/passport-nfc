@@ -5,7 +5,7 @@ let
       android_sdk.accept_license = true;
     };
   };
-  buildTools = "35.0.0";
+  buildTools = "36.0.0";
   android = pkgs.androidenv.composeAndroidPackages {
     platformVersions = [ "37" ];
     buildToolsVersions = [ buildTools ];
