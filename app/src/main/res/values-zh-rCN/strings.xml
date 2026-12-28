@@ -45,10 +45,10 @@
     <string name="export_done">已保存 EF.SOD</string>
     <string name="export_failed">保存 EF.SOD 失败</string>
     <string name="chain">信任链</string>
-    <string name="anchor">国家签名认证机构 · CSCA</string>
-    <string name="signer">证件签名证书 · DSC</string>
+    <string name="anchor">国家签名认证机构</string>
+    <string name="signer">证件签名证书</string>
     <string name="untrusted">未找到可信路径</string>
-    <string name="sod_signature">安全对象 · EF.SOD</string>
+    <string name="sod_signature">安全对象</string>
     <string name="issuer">颁发者</string>
     <string name="subject">主体</string>
     <string name="serial">序列号（十六进制）</string>
@@ -56,13 +56,12 @@
     <string name="key">公钥</string>
     <string name="algorithm">签名算法</string>
     <string name="digest">数据组摘要算法</string>
-    <string name="crl">证书吊销列表 · CRL</string>
+    <string name="crl">证书吊销列表</string>
     <string name="updated">发布时间</string>
     <string name="next_update">下次更新</string>
     <string name="revoked_at">吊销时间</string>
     <string name="source">来源</string>
     <string name="group_checks">数据组摘要校验</string>
-    <string name="group_count">%1$d / %2$d</string>
     <string name="restricted">访问受限</string>
     <string name="unread">未读取</string>
     <string name="access">访问协议</string>
@@ -92,26 +91,21 @@
     <string name="personalized">制作时间</string>
     <string name="system_serial">系统序列号</string>
     <string name="full_name">姓名</string>
-    <string name="optional">可选数据</string>
-    <string name="document_code">证件类型</string>
     <string name="name_age">%1$d 岁</string>
     <string name="expires_today">今天到期</string>
     <string name="expired">已过期</string>
     <string name="files">芯片文件</string>
-    <string name="protocols">安全协议 · DG14</string>
-    <string name="active_key">主动认证公钥 · DG15</string>
-    <string name="original">原始 EF.SOD</string>
+    <string name="protocols">安全协议</string>
+    <string name="active_key">主动认证公钥</string>
     <string name="no_hash">无参考摘要</string>
-    <string name="signed">验证通过</string>
     <string name="unknown_signer">无法识别签名证书</string>
+    <string name="valid">有效</string>
+    <string name="invalid">无效</string>
     <string name="mismatch">不匹配</string>
     <string name="matched">匹配</string>
-    <string name="with_detail">%1$s · %2$s</string>
     <string name="cert_details">证书详情</string>
     <string name="collapse">收起详情</string>
     <string name="fingerprint">SHA-256 指纹</string>
-    <string name="hashes">参考摘要 · EF.SOD</string>
-    <string name="hash_coverage">摘要匹配情况</string>
     <string name="image_front">证件正面</string>
     <string name="image_rear">证件背面</string>
     <string name="citizenship">国籍证明</string>
@@ -132,13 +126,11 @@
     <string name="group_14">安全选项</string>
     <string name="group_15">主动认证公钥</string>
     <string name="group_16">紧急联系人</string>
-    <string name="file_title">DG%1$d · %2$s</string>
+    <string name="file_title">DG%1$d %2$s</string>
     <plurals name="remaining">
         <item quantity="other">还剩 %1$d 天</item>
     </plurals>
     <plurals name="bytes">
         <item quantity="other">%1$d 字节</item>
     </plurals>
-    <string name="file_hint">点按文件查看十六进制数据。</string>
-    <string name="file_info">%1$s · %2$s</string>
 </resources>

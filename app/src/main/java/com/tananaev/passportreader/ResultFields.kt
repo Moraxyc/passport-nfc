@@ -4,6 +4,7 @@ import android.view.LayoutInflater
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.StringRes
+import androidx.core.view.isVisible
 import com.google.android.material.color.MaterialColors
 import com.tananaev.passportreader.databinding.ResultFieldBinding
 import com.tananaev.passportreader.databinding.ResultRowBinding
@@ -14,15 +15,31 @@ internal fun LinearLayout.heading(@StringRes title: Int) {
     addView(view)
 }
 
-internal fun LinearLayout.row(@StringRes title: Int, text: String?, error: Boolean = false) =
-    row(context.getString(title), text, error)
+internal fun LinearLayout.row(@StringRes title: Int, text: String?, error: Boolean = false, detail: String? = null) =
+    row(context.getString(title), text, error, detail)
 
-internal fun LinearLayout.row(title: String, text: String?, error: Boolean = false) {
-    if (text.isNullOrBlank()) return
+internal fun LinearLayout.row(title: String, text: String?, error: Boolean = false, detail: String? = null): ResultRowBinding? {
+    if (text.isNullOrBlank()) return null
     val row = ResultRowBinding.inflate(LayoutInflater.from(context), this, true)
     row.label.text = title
     row.value.text = text
-    if (error) row.value.setTextColor(MaterialColors.getColor(row.value, androidx.appcompat.R.attr.colorError))
+    row.detail.text = detail
+    row.detail.isVisible = !detail.isNullOrBlank()
+    if (error) {
+        val color = MaterialColors.getColor(row.value, androidx.appcompat.R.attr.colorError)
+        row.value.setTextColor(color)
+        row.detail.setTextColor(color)
+    }
+    return row
+}
+
+internal fun LinearLayout.groupTitle(number: Int): String =
+    context.getString(R.string.file_title, number, resources.getStringArray(R.array.data_group_names)[number - 1])
+
+internal fun LinearLayout.message(@StringRes text: Int) {
+    val view = LayoutInflater.from(context).inflate(R.layout.result_message, this, false) as TextView
+    view.setText(text)
+    addView(view)
 }
 
 internal fun LinearLayout.field(@StringRes title: Int, text: String?) {

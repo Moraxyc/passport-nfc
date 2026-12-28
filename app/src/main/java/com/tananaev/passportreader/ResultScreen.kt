@@ -124,23 +124,24 @@ internal class ResultScreen(
             }))
             val birth = passport.birthDate
             val age = birth?.let { Period.between(it, today).years }
-            val dob = if (age != null && age >= 0 && !birth.isAfter(today)) {
-                context.getString(R.string.with_detail, birth, context.getString(R.string.name_age, age))
-            } else mrz.dateOfBirth
-            row(R.string.input_date_of_birth, dob)
+            if (age != null && age >= 0 && !birth.isAfter(today)) {
+                row(R.string.input_date_of_birth, birth.toString(), detail = context.getString(R.string.name_age, age))
+            } else {
+                row(R.string.input_date_of_birth, mrz.dateOfBirth)
+            }
             row(R.string.result_nationality, mrz.nationality)
             row(R.string.result_state, mrz.issuingState)
             val issue = passport.issueDate
             val expiry = passport.expiryDate
             row(R.string.issue_date, issue?.toString())
             val days = expiry?.let { ChronoUnit.DAYS.between(today, it) }
-            val end = when {
-                days == null -> mrz.dateOfExpiry
-                days < 0 -> context.getString(R.string.with_detail, expiry, context.getString(R.string.expired))
-                days == 0L -> context.getString(R.string.with_detail, expiry, context.getString(R.string.expires_today))
-                else -> context.getString(R.string.with_detail, expiry, resources.getQuantityString(R.plurals.remaining, days.toInt(), days))
+            val remaining = when {
+                days == null -> null
+                days < 0 -> context.getString(R.string.expired)
+                days == 0L -> context.getString(R.string.expires_today)
+                else -> resources.getQuantityString(R.plurals.remaining, days.toInt(), days)
             }
-            row(R.string.input_expiration_date, end, days != null && days < 0)
+            row(R.string.input_expiration_date, expiry?.toString() ?: mrz.dateOfExpiry, days != null && days < 0, remaining)
             if (issue != null && expiry != null && issue < expiry) {
                 binding.validity.apply {
                     isVisible = true

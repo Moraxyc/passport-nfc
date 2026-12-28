@@ -45,10 +45,10 @@
     <string name="export_done">EF.SOD saved</string>
     <string name="export_failed">Could not save EF.SOD</string>
     <string name="chain">Chain of trust</string>
-    <string name="anchor">Country signing authority · CSCA</string>
-    <string name="signer">Document signer · DSC</string>
+    <string name="anchor">Country signing CA</string>
+    <string name="signer">Document signer</string>
     <string name="untrusted">No trusted path</string>
-    <string name="sod_signature">Security object · EF.SOD</string>
+    <string name="sod_signature">Security object</string>
     <string name="issuer">Issuer</string>
     <string name="subject">Subject</string>
     <string name="serial">Serial number (hex)</string>
@@ -56,13 +56,12 @@
     <string name="key">Public key</string>
     <string name="algorithm">Signature algorithm</string>
     <string name="digest">Data group digest</string>
-    <string name="crl">Revocation list · CRL</string>
+    <string name="crl">Revocation list</string>
     <string name="updated">Issued</string>
     <string name="next_update">Next update</string>
     <string name="revoked_at">Revoked on</string>
     <string name="source">Source</string>
     <string name="group_checks">Data group hashes</string>
-    <string name="group_count">%1$d / %2$d</string>
     <string name="restricted">Restricted</string>
     <string name="unread">Unread</string>
     <string name="access">Access protocol</string>
@@ -92,26 +91,21 @@
     <string name="personalized">Personalized</string>
     <string name="system_serial">System serial number</string>
     <string name="full_name">Full name</string>
-    <string name="optional">Optional data</string>
-    <string name="document_code">Document code</string>
     <string name="name_age">Age %1$d</string>
     <string name="expires_today">Expires today</string>
     <string name="expired">Expired</string>
     <string name="files">Chip files</string>
-    <string name="protocols">Security protocols · DG14</string>
-    <string name="active_key">Active authentication · DG15</string>
-    <string name="original">Original EF.SOD</string>
+    <string name="protocols">Security protocols</string>
+    <string name="active_key">Active authentication key</string>
     <string name="no_hash">No reference digest</string>
-    <string name="signed">Verified</string>
     <string name="unknown_signer">Signer unavailable</string>
+    <string name="valid">Valid</string>
+    <string name="invalid">Invalid</string>
     <string name="mismatch">Mismatch</string>
     <string name="matched">Matched</string>
-    <string name="with_detail">%1$s · %2$s</string>
     <string name="cert_details">Certificate details</string>
     <string name="collapse">Hide details</string>
     <string name="fingerprint">SHA-256 fingerprint</string>
-    <string name="hashes">Reference digests · EF.SOD</string>
-    <string name="hash_coverage">Matching hashes</string>
     <string name="image_front">Document front</string>
     <string name="image_rear">Document back</string>
     <string name="citizenship">Proof of citizenship</string>
@@ -132,7 +126,7 @@
     <string name="group_14">Security options</string>
     <string name="group_15">Active authentication key</string>
     <string name="group_16">Persons to notify</string>
-    <string name="file_title">DG%1$d · %2$s</string>
+    <string name="file_title">DG%1$d %2$s</string>
     <plurals name="remaining">
         <item quantity="one">%1$d day left</item>
         <item quantity="other">%1$d days left</item>
@@ -141,6 +135,4 @@
         <item quantity="one">%1$d byte</item>
         <item quantity="other">%1$d bytes</item>
     </plurals>
-    <string name="file_hint">Select a file to inspect its bytes.</string>
-    <string name="file_info">%1$s · %2$s</string>
 </resources>

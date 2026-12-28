@@ -2,6 +2,7 @@ package com.tananaev.passportreader
 
 import android.view.LayoutInflater
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
 import com.tananaev.passportreader.databinding.ChainStepBinding
@@ -15,8 +16,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Date
 
 internal fun PublicKey.description() = when (this) {
-    is RSAPublicKey -> "RSA · " + modulus.bitLength()
-    is ECPublicKey -> "EC · " + params.curve.field.fieldSize
+    is RSAPublicKey -> "RSA " + modulus.bitLength()
+    is ECPublicKey -> "EC " + params.curve.field.fieldSize
     else -> algorithm
 }
 
@@ -59,38 +60,31 @@ internal fun LinearLayout.showTrust(result: ScanState.Complete) {
     val sod = files.sod
     heading(R.string.chain)
     with(step(1, R.string.anchor)) {
-        if (verification?.anchor != null) certificate(verification.anchor)
-        else row(R.string.verification, context.getString(R.string.untrusted), true)
+        if (verification?.anchor != null) certificate(verification.anchor) else message(R.string.untrusted)
     }
     with(step(2, R.string.signer)) {
-        if (verification?.signer != null) certificate(verification.signer)
-        else row(R.string.verification, context.getString(R.string.unknown_signer), true)
+        if (verification?.signer != null) certificate(verification.signer) else message(R.string.unknown_signer)
     }
     with(step(3, R.string.sod_signature)) {
         val signature = when (verification?.signatureValid) {
-            true -> R.string.signed
-            false -> R.string.failed
+            true -> R.string.valid
+            false -> R.string.invalid
             null -> R.string.not_checked
         }
-        row(R.string.verification, context.getString(signature), signature == R.string.failed)
+        row(R.string.signature, context.getString(signature), signature == R.string.invalid)
         row(R.string.algorithm, sod?.digestEncryptionAlgorithm)
         row(R.string.digest, sod?.digestAlgorithm)
     }
     val crl = result.crl
-    heading(R.string.crl)
-    field(R.string.source, crl.url?.toString())
-    row(R.string.updated, crl.issued?.utc())
-    row(R.string.next_update, crl.nextUpdate?.utc())
-    row(R.string.revoked_at, crl.revokedAt?.utc(), true)
-    if (crl.url == null) {
-        val status = if (crl.status == Revocation.NOT_CHECKED) R.string.not_checked else R.string.unknown
-        row(R.string.result_revocation, context.getString(status))
+    if (crl.url != null) {
+        heading(R.string.crl)
+        field(R.string.source, crl.url.toString())
+        row(R.string.updated, crl.issued?.utc())
+        row(R.string.next_update, crl.nextUpdate?.utc())
+        row(R.string.revoked_at, crl.revokedAt?.utc(), true)
     }
     heading(R.string.group_checks)
     val matches = verification?.groupMatches.orEmpty()
-    if (matches.isNotEmpty()) {
-        field(R.string.hash_coverage, context.getString(R.string.group_count, matches.values.count { it }, matches.size))
-    }
     val hashes = sod?.dataGroupHashes.orEmpty()
     for (number in files.advertised) {
         val status = when {
@@ -101,11 +95,13 @@ internal fun LinearLayout.showTrust(result: ScanState.Complete) {
             matches[number] == false -> R.string.mismatch
             else -> R.string.not_checked
         }
-        row("DG$number", context.getString(status), matches[number] == false)
+        row(groupTitle(number), context.getString(status), matches[number] == false)
+        hashes[number]?.let { digest(it.hex()) }
     }
-    if (hashes.isNotEmpty()) {
-        field(R.string.hashes, hashes.toSortedMap().entries.joinToString("\n\n") { (number, hash) ->
-            "DG$number\n" + hash.hex()
-        })
-    }
+}
+
+private fun LinearLayout.digest(text: String) {
+    val view = LayoutInflater.from(context).inflate(R.layout.digest_text, this, false) as TextView
+    view.text = text
+    addView(view)
 }
