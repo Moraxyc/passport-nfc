@@ -1,0 +1,50 @@
+name: Update Master List
+
+on:
+  schedule:
+    - cron: '0 0 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Fetch and validate BSI Master List
+        run: python3 scripts/update_masterlist.py --source bsi
+
+      - name: Check for changes
+        id: diff
+        run: |
+          if git diff --quiet app/src/main/assets/masterList; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.diff.outputs.changed == 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - if: steps.diff.outputs.changed == 'true'
+        uses: gradle/actions/setup-gradle@v6
+
+      - if: steps.diff.outputs.changed == 'true'
+        name: Run unit tests
+        run: ./gradlew testDebugUnitTest
+
+      - if: steps.diff.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: update/masterlist
+          delete-branch: true
+          commit-message: "Update CSCA masterList from BSI"
+          title: "Update CSCA masterList"
+          body: "Automated update of `app/src/main/assets/masterList` from German BSI CSCA Master List."
