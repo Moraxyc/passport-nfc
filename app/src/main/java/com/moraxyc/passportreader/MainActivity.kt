@@ -19,12 +19,17 @@ package com.moraxyc.passportreader
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.tech.IsoDep
+import android.os.Build
 import android.os.Bundle
 import android.preference.PreferenceManager
 import android.provider.Settings
+import android.text.InputFilter
+import android.view.HapticFeedbackConstants
+import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,9 +41,15 @@ import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.transition.TransitionManager
+import com.google.android.material.R as MaterialR
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.datepicker.CalendarConstraints
+import com.google.android.material.datepicker.DateValidatorPointBackward
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputLayout
+import com.google.android.material.transition.MaterialFadeThrough
 import com.moraxyc.passportreader.databinding.ActivityMainBinding
 import java.time.Instant
 import java.time.ZoneOffset
@@ -61,6 +72,8 @@ class MainActivity : AppCompatActivity() {
     }
     private var restoredTab = 0
     private var resultScreen: ResultScreen? = null
+    private var previousState: ScanState? = null
+    private var visiblePane: View? = null
     private val exportSod = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { uri ->
@@ -84,7 +97,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
-        showScreen(binding.root, binding.toolbar)
+        showScreen(binding.root, binding.appBar, binding.toolbar, binding.mainLayout, binding.loadingLayout)
         restoredTab = savedInstanceState?.getInt("resultTab") ?: 0
         onBackPressedDispatcher.addCallback(this, backToForm)
         scanner.state.observe(this, ::render)
@@ -95,16 +108,18 @@ class MainActivity : AppCompatActivity() {
                 intent.getStringExtra("passportNumber")?.let { putString(KEY_PASSPORT_NUMBER, it) }
             }
         }
+        binding.inputPassportNumber.filters += InputFilter.AllCaps()
         binding.inputPassportNumber.setText(preferences.getString(KEY_PASSPORT_NUMBER, null))
         binding.inputPassportNumber.doAfterTextChanged { text ->
+            setFieldError(binding.inputPassportNumberLayout, null)
             preferences.edit { putString(KEY_PASSPORT_NUMBER, text.toString()) }
         }
-        bindDate(binding.inputDateOfBirthLayout, KEY_BIRTH_DATE)
-        bindDate(binding.inputExpirationDateLayout, KEY_EXPIRATION_DATE)
+        bindDate(binding.inputDateOfBirthLayout, KEY_BIRTH_DATE, restrictToPast = true)
+        bindDate(binding.inputExpirationDateLayout, KEY_EXPIRATION_DATE, restrictToPast = false)
         binding.nfcSettings.setOnClickListener { startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) }
     }
 
-    private fun bindDate(field: TextInputLayout, key: String) {
+    private fun bindDate(field: TextInputLayout, key: String, restrictToPast: Boolean) {
         val input = requireNotNull(field.editText)
         input.showSoftInputOnFocus = false
         input.setText(preferences.getString(key, null))
@@ -113,16 +128,38 @@ class MainActivity : AppCompatActivity() {
                 val value = Instant.ofEpochMilli(selection).atZone(ZoneOffset.UTC).toLocalDate().toString()
                 preferences.edit { putString(key, value) }
                 input.setText(value)
+                setFieldError(field, null)
             }
         }
         @Suppress("UNCHECKED_CAST")
         val restored = supportFragmentManager.findFragmentByTag(key) as? MaterialDatePicker<Long>
         restored?.let { listen(it) }
         input.setOnClickListener {
+            if (supportFragmentManager.findFragmentByTag(key) != null) return@setOnClickListener
+            val today = MaterialDatePicker.todayInUtcMilliseconds()
+            val selected = parseDate(input.text.toString())
+                ?.atStartOfDay(ZoneOffset.UTC)
+                ?.toInstant()
+                ?.toEpochMilli()
+            val constraints = CalendarConstraints.Builder()
             val builder = MaterialDatePicker.Builder.datePicker().setTitleText(field.hint)
-            parseDate(input.text.toString())?.let {
-                builder.setSelection(it.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+            if (restrictToPast) {
+                constraints
+                    .setEnd(today)
+                    .setValidator(DateValidatorPointBackward.now())
+                if (selected != null && selected <= today) {
+                    builder.setSelection(selected)
+                    constraints.setOpenAt(selected)
+                } else {
+                    constraints.setOpenAt(today)
+                }
+            } else {
+                if (selected != null) {
+                    builder.setSelection(selected)
+                }
+                constraints.setOpenAt(selected ?: today)
             }
+            builder.setCalendarConstraints(constraints.build())
             val picker = builder.build()
             listen(picker)
             picker.show(supportFragmentManager, key)
@@ -140,19 +177,44 @@ class MainActivity : AppCompatActivity() {
             nfc == null -> {
                 binding.scanTitle.setText(R.string.no_nfc)
                 binding.scanHint.setText(R.string.no_nfc_hint)
+                styleScanCard(
+                    backgroundAttr = MaterialR.attr.colorSurfaceContainerHigh,
+                    titleAttr = MaterialR.attr.colorOnSurface,
+                    secondaryAttr = MaterialR.attr.colorOnSurfaceVariant,
+                )
             }
             !nfc.isEnabled -> {
                 binding.scanTitle.setText(R.string.nfc_off)
                 binding.scanHint.setText(R.string.nfc_hint)
+                styleScanCard(
+                    backgroundAttr = MaterialR.attr.colorErrorContainer,
+                    titleAttr = MaterialR.attr.colorOnErrorContainer,
+                    secondaryAttr = MaterialR.attr.colorOnErrorContainer,
+                )
             }
             else -> {
                 binding.scanTitle.setText(R.string.scan_title)
                 binding.scanHint.setText(R.string.info_scan_passport)
+                styleScanCard(
+                    backgroundAttr = MaterialR.attr.colorPrimaryContainer,
+                    titleAttr = MaterialR.attr.colorOnPrimaryContainer,
+                    secondaryAttr = MaterialR.attr.colorOnPrimaryContainer,
+                )
                 val target = Intent(this, javaClass).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 val pending = PendingIntent.getActivity(this, 0, target, PendingIntent.FLAG_MUTABLE)
                 nfc.enableForegroundDispatch(this, pending, null, arrayOf(arrayOf(IsoDep::class.java.name)))
             }
         }
+    }
+
+    private fun styleScanCard(backgroundAttr: Int, titleAttr: Int, secondaryAttr: Int) {
+        val card = binding.scanCard
+        card.setCardBackgroundColor(MaterialColors.getColor(card, backgroundAttr))
+        val titleColor = MaterialColors.getColor(card, titleAttr)
+        val secondaryColor = MaterialColors.getColor(card, secondaryAttr)
+        binding.scanIcon.imageTintList = ColorStateList.valueOf(secondaryColor)
+        binding.scanTitle.setTextColor(titleColor)
+        binding.scanHint.setTextColor(secondaryColor)
     }
 
     override fun onPause() {
@@ -168,6 +230,10 @@ class MainActivity : AppCompatActivity() {
         val number = binding.inputPassportNumber.text.toString().trim().uppercase()
         val birth = parseDate(binding.inputDateOfBirth.text.toString())
         val expiry = parseDate(binding.inputExpirationDate.text.toString())
+        val required = getString(R.string.field_required)
+        setFieldError(binding.inputPassportNumberLayout, if (number.isEmpty()) required else null)
+        setFieldError(binding.inputDateOfBirthLayout, if (birth == null) required else null)
+        setFieldError(binding.inputExpirationDateLayout, if (expiry == null) required else null)
         if (number.isEmpty() || birth == null || expiry == null) {
             Snackbar.make(binding.root, R.string.error_input, Snackbar.LENGTH_LONG).show()
             return
@@ -179,12 +245,42 @@ class MainActivity : AppCompatActivity() {
         scanner.scan(isoDep, key, birth, expiry, callingActivity == null, encodePhoto)
     }
 
+    private fun setFieldError(layout: TextInputLayout, message: String?) {
+        layout.error = message
+        if (message == null) {
+            layout.isErrorEnabled = false
+        }
+    }
+
     private fun render(state: ScanState) {
+        val previous = previousState
+        previousState = state
+        if (previous == ScanState.Reading && state == ScanState.Verifying) {
+            val feedback = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                HapticFeedbackConstants.CONFIRM
+            } else {
+                HapticFeedbackConstants.VIRTUAL_KEY
+            }
+            binding.root.performHapticFeedback(feedback)
+        }
+        if (state is ScanState.Complete && callingActivity != null) {
+            returnResult(state)
+            return
+        }
         val busy = state == ScanState.Reading || state == ScanState.Verifying
-        val showingResult = state is ScanState.Complete && callingActivity == null
-        backToForm.isEnabled = showingResult
+        val showingResult = state is ScanState.Complete
+        val nextPane = when {
+            showingResult -> binding.resultHost
+            busy -> binding.loadingLayout
+            else -> binding.mainLayout
+        }
+        if (visiblePane != null && visiblePane !== nextPane) {
+            TransitionManager.beginDelayedTransition(binding.contentHost, MaterialFadeThrough())
+        }
+        visiblePane = nextPane
+        backToForm.isEnabled = busy || showingResult
         supportActionBar?.apply {
-            setDisplayHomeAsUpEnabled(showingResult)
+            setDisplayHomeAsUpEnabled(busy || showingResult)
             setTitle(if (showingResult) R.string.result_title else R.string.app_name)
         }
         if (!showingResult) {
@@ -203,14 +299,10 @@ class MainActivity : AppCompatActivity() {
                 Snackbar.make(binding.root, R.string.error_read, Snackbar.LENGTH_LONG).show()
             }
             is ScanState.Complete -> {
-                if (callingActivity != null) {
-                    returnResult(state)
-                } else {
-                    resultScreen = ResultScreen(this, binding.resultHost, state, restoredTab, scanner::reset) {
-                        exportSod.launch("EF_SOD.bin")
-                    }
-                    restoredTab = 0
+                resultScreen = ResultScreen(this, binding.resultHost, state, restoredTab, scanner::reset) {
+                    exportSod.launch("EF_SOD.bin")
                 }
+                restoredTab = 0
             }
         }
     }

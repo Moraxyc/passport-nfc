@@ -135,4 +135,5 @@
         <item quantity="one">%1$d byte</item>
         <item quantity="other">%1$d bytes</item>
     </plurals>
+    <string name="field_required">Required</string>
 </resources>

@@ -28,6 +28,9 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jmrtd.BACKeySpec
@@ -63,8 +66,11 @@ internal sealed interface ScanState {
 internal class ScanViewModel(application: Application) : AndroidViewModel(application) {
     private val mutableState = MutableLiveData<ScanState>(ScanState.Idle)
     val state: LiveData<ScanState> = mutableState
+    private var scanJob: Job? = null
 
     fun reset() {
+        scanJob?.cancel()
+        scanJob = null
         mutableState.value = ScanState.Idle
     }
 
@@ -78,18 +84,26 @@ internal class ScanViewModel(application: Application) : AndroidViewModel(applic
     ) {
         if (state.value != ScanState.Idle) return
         mutableState.value = ScanState.Reading
-        viewModelScope.launch {
+        scanJob = viewModelScope.launch {
             try {
                 val files = withContext(Dispatchers.IO) { ChipReader.read(isoDep, key, detailed) }
+                ensureActive()
                 mutableState.value = ScanState.Verifying
-                mutableState.value = withContext(Dispatchers.IO) {
+                val complete = withContext(Dispatchers.IO) {
                     verify(PassportData(files, birth, expiry), encodePhoto)
                 }
+                ensureActive()
+                mutableState.value = complete
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (!isActive) return@launch
                 Log.w(TAG, "Passport read failed", e)
                 mutableState.value = ScanState.Failed
+            } finally {
+                if (scanJob === coroutineContext[Job]) {
+                    scanJob = null
+                }
             }
         }
     }

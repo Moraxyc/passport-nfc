@@ -133,4 +133,5 @@
     <plurals name="bytes">
         <item quantity="other">%1$d 字节</item>
     </plurals>
+    <string name="field_required">请填写</string>
 </resources>
