@@ -25,6 +25,7 @@ import android.nfc.tech.IsoDep
 import android.os.Bundle
 import android.preference.PreferenceManager
 import android.provider.Settings
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.core.view.WindowInsetsCompat
@@ -36,9 +37,10 @@ import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputLayout
 import com.tananaev.passportreader.databinding.ActivityMainBinding
-import org.jmrtd.BACKey
-import java.time.format.DateTimeFormatter
+import java.time.Instant
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import org.jmrtd.BACKey
 
 internal fun formatMrzName(identifier: String): String =
     identifier.split('<', ' ').filter { it.isNotBlank() }.joinToString(" ")
@@ -48,11 +50,18 @@ abstract class MainActivity : AppCompatActivity() {
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
     private val adapter by lazy { NfcAdapter.getDefaultAdapter(this) }
     private val scanner by lazy { ViewModelProvider(this)[ScanViewModel::class.java] }
+    private val backToForm = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = scanner.reset()
+    }
+    private var restoredTab = 0
+    private var resultScreen: ResultScreen? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         showScreen(binding.root, binding.toolbar)
+        restoredTab = savedInstanceState?.getInt("resultTab") ?: 0
+        onBackPressedDispatcher.addCallback(this, backToForm)
         scanner.state.observe(this, ::render)
         if (savedInstanceState == null) {
             preferences.edit {
@@ -76,7 +85,7 @@ abstract class MainActivity : AppCompatActivity() {
         input.setText(preferences.getString(key, null))
         fun listen(picker: MaterialDatePicker<Long>) {
             picker.addOnPositiveButtonClickListener { selection ->
-                val value = java.time.Instant.ofEpochMilli(selection).atZone(ZoneOffset.UTC).toLocalDate().toString()
+                val value = Instant.ofEpochMilli(selection).atZone(ZoneOffset.UTC).toLocalDate().toString()
                 preferences.edit { putString(key, value) }
                 input.setText(value)
             }
@@ -86,7 +95,9 @@ abstract class MainActivity : AppCompatActivity() {
         restored?.let { listen(it) }
         input.setOnClickListener {
             val builder = MaterialDatePicker.Builder.datePicker().setTitleText(field.hint)
-            parseDate(input.text.toString())?.let { builder.setSelection(it.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()) }
+            parseDate(input.text.toString())?.let {
+                builder.setSelection(it.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+            }
             val picker = builder.build()
             listen(picker)
             picker.show(supportFragmentManager, key)
@@ -145,7 +156,19 @@ abstract class MainActivity : AppCompatActivity() {
 
     private fun render(state: ScanState) {
         val busy = state == ScanState.Reading || state == ScanState.Verifying
-        binding.mainLayout.isVisible = !busy
+        val showingResult = state is ScanState.Complete && callingActivity == null
+        backToForm.isEnabled = showingResult
+        supportActionBar?.apply {
+            setDisplayHomeAsUpEnabled(showingResult)
+            setTitle(if (showingResult) R.string.result_title else R.string.app_name)
+        }
+        if (!showingResult) {
+            binding.resultHost.removeAllViews()
+            resultScreen = null
+        }
+        binding.resultHost.isVisible = showingResult
+        binding.bottomContainer.isVisible = !showingResult && !busy
+        binding.mainLayout.isVisible = !busy && !showingResult
         binding.loadingLayout.isVisible = busy
         when (state) {
             ScanState.Idle -> Unit
@@ -156,31 +179,42 @@ abstract class MainActivity : AppCompatActivity() {
                 Snackbar.make(binding.root, R.string.error_read, Snackbar.LENGTH_LONG).show()
             }
             is ScanState.Complete -> {
-                scanner.reset()
-                showResult(state)
+                if (callingActivity != null) {
+                    returnResult(state)
+                } else {
+                    resultScreen = ResultScreen(this, binding.resultHost, state, restoredTab, scanner::reset)
+                    restoredTab = 0
+                }
             }
         }
     }
 
-    private fun showResult(result: ScanState.Complete) {
+    override fun onSupportNavigateUp(): Boolean {
+        scanner.reset()
+        return true
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        resultScreen?.let { outState.putInt("resultTab", it.selectedTab) }
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun returnResult(result: ScanState.Complete) {
+        val mrz = result.passport.mrz
         val data = Intent().apply {
-            putExtra(ResultActivity.KEY_FIRST_NAME, formatMrzName(result.passport.mrz.secondaryIdentifier))
-            putExtra(ResultActivity.KEY_LAST_NAME, formatMrzName(result.passport.mrz.primaryIdentifier))
-            putExtra(ResultActivity.KEY_GENDER, result.passport.mrz.gender.toString())
-            putExtra(ResultActivity.KEY_STATE, result.passport.mrz.issuingState)
-            putExtra(ResultActivity.KEY_NATIONALITY, result.passport.mrz.nationality)
-            putExtra(ResultActivity.KEY_PASSIVE_AUTH, result.passiveAuth.wireValue)
-            putExtra(ResultActivity.KEY_REVOCATION, result.crl.status.name)
-            putExtra(ResultActivity.KEY_CHIP_AUTH, result.passport.files.chipAuth.wireValue)
-            result.photo?.let { putExtra(ResultActivity.KEY_PHOTO, it) }
-            result.photoBase64?.let { putExtra(ResultActivity.KEY_PHOTO_BASE64, it) }
+            putExtra("firstName", formatMrzName(mrz.secondaryIdentifier))
+            putExtra("lastName", formatMrzName(mrz.primaryIdentifier))
+            putExtra("gender", mrz.gender.toString())
+            putExtra("state", mrz.issuingState)
+            putExtra("nationality", mrz.nationality)
+            putExtra("passiveAuth", result.passiveAuth.wireValue)
+            putExtra("revocation", result.crl.status.name)
+            putExtra("chipAuth", result.passport.files.chipAuth.wireValue)
+            result.photo?.let { putExtra("photo", it) }
+            result.photoBase64?.let { putExtra("photoBase64", it) }
         }
-        if (callingActivity != null) {
-            setResult(RESULT_OK, data)
-            finish()
-        } else {
-            startActivity(data.setClass(this, ResultActivity::class.java))
-        }
+        setResult(RESULT_OK, data)
+        finish()
     }
 
     companion object {

@@ -18,15 +18,23 @@ package com.tananaev.passportreader
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.gemalto.jp2.JP2Decoder
-import org.jnbis.WsqDecoder
 import org.jmrtd.lds.ImageInfo
+import org.jnbis.WsqDecoder
 import java.io.DataInputStream
 
-internal class ChipImage(val group: Int, val data: ByteArray, private val mimeType: String? = null) {
+internal class ChipImage(
+    val group: Int,
+    val data: ByteArray,
+    mimeType: String? = null,
+    width: Int = 0,
+    height: Int = 0,
+) {
     constructor(group: Int, image: ImageInfo) : this(
         group,
         ByteArray(image.imageLength).also { DataInputStream(image.imageInputStream).readFully(it) },
         image.mimeType,
+        image.width,
+        image.height,
     )
 
     private val jp2 = data.size >= 12 && data.copyOfRange(0, 12).contentEquals(JP2_SIGNATURE) ||
@@ -34,6 +42,11 @@ internal class ChipImage(val group: Int, val data: ByteArray, private val mimeTy
     private val bounds = BitmapFactory.Options().apply {
         inJustDecodeBounds = true
         BitmapFactory.decodeByteArray(data, 0, data.size, this)
+    }
+    val dimensions = when {
+        bounds.outWidth > 0 && bounds.outHeight > 0 -> "${bounds.outWidth} × ${bounds.outHeight}"
+        width > 0 && height > 0 -> "$width × $height"
+        else -> null
     }
     val type = if (jp2) "image/jp2" else bounds.outMimeType ?: mimeType
 
