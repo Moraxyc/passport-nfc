@@ -139,4 +139,6 @@
     <plurals name="bytes">
         <item quantity="other">%1$d 字节</item>
     </plurals>
+    <string name="file_hint">点按文件查看十六进制数据。</string>
+    <string name="file_info">%1$s · %2$s</string>
 </resources>

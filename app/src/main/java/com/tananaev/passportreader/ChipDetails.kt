@@ -3,6 +3,7 @@ package com.tananaev.passportreader
 import android.graphics.Color
 import android.graphics.Typeface
 import android.view.LayoutInflater
+import android.widget.Button
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -82,15 +83,24 @@ internal fun LinearLayout.showFiles(activity: AppCompatActivity, passport: Passp
     }
     passport.protocols?.let { field(R.string.protocols, it.distinct().joinToString("\n")) }
     passport.activeKey?.let { field(R.string.active_key, it.description()) }
-    heading(R.string.files)
+    field(R.string.files, context.getString(R.string.file_hint))
+    fileButton("EF.SOD", files.sodBytes)
     val groupNames = resources.getStringArray(R.array.data_group_names)
     for (number in files.advertised) {
         val data = files.groups[number]
-        val value = when {
-            data != null -> byteCount(data.size)
-            isRestricted(number) -> context.getString(R.string.restricted)
-            else -> context.getString(R.string.unread)
+        val title = context.getString(R.string.file_title, number, groupNames[number - 1])
+        if (data != null) {
+            fileButton(title, data)
+        } else {
+            val status = if (isRestricted(number)) R.string.restricted else R.string.unread
+            row(title, context.getString(status))
         }
-        row(context.getString(R.string.file_title, number, groupNames[number - 1]), value)
     }
+}
+
+private fun LinearLayout.fileButton(title: String, bytes: ByteArray) {
+    val button = LayoutInflater.from(context).inflate(R.layout.chip_file, this, false) as Button
+    button.text = context.getString(R.string.file_info, title, byteCount(bytes.size))
+    button.setOnClickListener { showChipFile(context, title, bytes) }
+    addView(button)
 }

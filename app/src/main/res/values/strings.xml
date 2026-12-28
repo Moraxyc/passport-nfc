@@ -141,4 +141,6 @@
         <item quantity="one">%1$d byte</item>
         <item quantity="other">%1$d bytes</item>
     </plurals>
+    <string name="file_hint">Select a file to inspect its bytes.</string>
+    <string name="file_info">%1$s · %2$s</string>
 </resources>
