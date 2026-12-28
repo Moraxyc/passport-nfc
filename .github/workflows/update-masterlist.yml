@@ -41,10 +41,20 @@ jobs:
         run: ./gradlew testDebugUnitTest
 
       - if: steps.diff.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@v7
-        with:
-          branch: update/masterlist
-          delete-branch: true
-          commit-message: "Update CSCA masterList from BSI"
-          title: "Update CSCA masterList"
-          body: "Automated update of `app/src/main/assets/masterList` from German BSI CSCA Master List."
+        name: Open or update pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B update/masterlist
+          git add app/src/main/assets/masterList
+          git commit -m "Update CSCA masterList from BSI"
+          git push --force origin update/masterlist
+          if [ -z "$(gh pr list --head update/masterlist --state open --json number -q '.[0].number')" ]; then
+            gh pr create \
+              --base master \
+              --head update/masterlist \
+              --title "Update CSCA masterList" \
+              --body "Automated update of `app/src/main/assets/masterList` from German BSI CSCA Master List."
+          fi
