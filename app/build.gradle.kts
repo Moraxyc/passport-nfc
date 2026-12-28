@@ -67,6 +67,7 @@ kotlin {
 }
 
 dependencies {
+    testImplementation(libs.junit)
     implementation(libs.material)
     implementation(libs.androidx.core.ktx)
     implementation(libs.materialdatetimepicker)

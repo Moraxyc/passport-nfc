@@ -16,12 +16,13 @@
 package com.tananaev.passportreader
 
 import android.app.Application
-import org.spongycastle.jce.provider.BouncyCastleProvider
 import java.security.Security
 
 class MainApplication : Application() {
+    internal val trust by lazy { PassportTrust(assets.open("masterList")) }
+
     override fun onCreate() {
         super.onCreate()
-        Security.insertProviderAt(BouncyCastleProvider(), 1)
+        Security.insertProviderAt(passportProvider, 1)
     }
 }
