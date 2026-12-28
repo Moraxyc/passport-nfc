@@ -30,18 +30,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import net.sf.scuba.smartcards.CardService
 import org.jmrtd.BACKeySpec
-import org.jmrtd.PassportService
-import org.jmrtd.lds.CardAccessFile
-import org.jmrtd.lds.PACEInfo
-import org.jmrtd.lds.SODFile
-import org.jmrtd.lds.icao.DG14File
-import org.jmrtd.lds.icao.DG1File
-import org.jmrtd.lds.icao.DG2File
-import org.jmrtd.lds.icao.MRZInfo
-import org.jmrtd.protocol.ReadBinaryAPDUSender
-import java.io.DataInputStream
+import java.time.LocalDate
 
 internal enum class Authentication(val wireValue: String, @get:StringRes val label: Int) {
     PASS("Pass", R.string.pass),
@@ -56,13 +46,13 @@ internal sealed interface ScanState {
     data object Verifying : ScanState
     data object Failed : ScanState
     class Complete(
-        val mrz: MRZInfo,
-        val chipAuth: Authentication,
-        val revocation: Revocation,
+        val passport: PassportData,
+        val verification: Verification?,
+        val crl: CrlResult,
         val photo: Bitmap?,
         val photoBase64: String?,
     ) : ScanState {
-        val passiveAuth get() = when (revocation) {
+        val passiveAuth get() = when (crl.status) {
             Revocation.NOT_REVOKED -> Authentication.PASS
             Revocation.UNKNOWN -> Authentication.UNKNOWN
             Revocation.NOT_CHECKED, Revocation.REVOKED -> Authentication.FAILED
@@ -78,14 +68,23 @@ internal class ScanViewModel(application: Application) : AndroidViewModel(applic
         mutableState.value = ScanState.Idle
     }
 
-    fun scan(isoDep: IsoDep, key: BACKeySpec, encodePhoto: Boolean) {
+    fun scan(
+        isoDep: IsoDep,
+        key: BACKeySpec,
+        birth: LocalDate,
+        expiry: LocalDate,
+        detailed: Boolean,
+        encodePhoto: Boolean,
+    ) {
         if (state.value != ScanState.Idle) return
         mutableState.value = ScanState.Reading
         viewModelScope.launch {
             try {
-                val passport = withContext(Dispatchers.IO) { readChip(isoDep, key) }
+                val files = withContext(Dispatchers.IO) { ChipReader.read(isoDep, key, detailed) }
                 mutableState.value = ScanState.Verifying
-                mutableState.value = withContext(Dispatchers.IO) { verify(passport, encodePhoto) }
+                mutableState.value = withContext(Dispatchers.IO) {
+                    verify(PassportData(files, birth, expiry), encodePhoto)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -95,103 +94,26 @@ internal class ScanViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
-    private class Passport(
-        val groups: Map<Int, ByteArray>,
-        val sod: SODFile,
-        val chipAuth: Authentication,
-    )
-
-    private fun readChip(isoDep: IsoDep, key: BACKeySpec): Passport {
-        isoDep.timeout = 10000
-        val service = PassportService(
-            CardService.getInstance(isoDep),
-            PassportService.NORMAL_MAX_TRANCEIVE_LENGTH,
-            PassportService.DEFAULT_MAX_BLOCKSIZE,
-            false,
-            true,
-        )
-        try {
-            service.open()
-            openSession(service, key)
-            val groups = mutableMapOf(
-                1 to service.getInputStream(PassportService.EF_DG1).readBytes(),
-                2 to service.getInputStream(PassportService.EF_DG2).readBytes(),
-            )
-            val sod = SODFile(service.getInputStream(PassportService.EF_SOD))
-            val chipAuth = if (14 in sod.dataGroupHashes) {
-                authenticateChip(service, groups)
-            } else {
-                Authentication.UNSUPPORTED
-            }
-            return Passport(groups, sod, chipAuth)
-        } finally {
-            service.close()
-        }
-    }
-
-    private fun openSession(service: PassportService, key: BACKeySpec) {
-        var paceSucceeded = false
-        try {
-            val access = CardAccessFile(service.getInputStream(PassportService.EF_CARD_ACCESS))
-            val pace = access.securityInfos.filterIsInstance<PACEInfo>().firstOrNull()
-            if (pace != null) {
-                service.doPACE(key, pace.objectIdentifier, PACEInfo.toParameterSpec(pace.parameterId), null)
-                paceSucceeded = true
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "PACE unavailable", e)
-        }
-        service.sendSelectApplet(paceSucceeded)
-        if (!paceSucceeded) {
-            try {
-                service.getInputStream(PassportService.EF_COM).read()
-            } catch (_: Exception) {
-                service.doBAC(key)
-            }
-        }
-    }
-
-    private fun authenticateChip(service: PassportService, groups: MutableMap<Int, ByteArray>): Authentication {
-        return try {
-            val encoded = service.getInputStream(PassportService.EF_DG14).readBytes()
-            groups[14] = encoded
-            val infos = DG14File(encoded.inputStream()).securityInfos
-            val (key, protocol) = selectChipAuthentication(infos) ?: return Authentication.UNSUPPORTED
-            service.doEACCA(key.keyId, protocol, key.objectIdentifier, key.subjectPublicKey)
-            // Confirm the new secure channel with a fresh, MAC-checked response.
-            ReadBinaryAPDUSender(service).sendSelectFile(service.wrapper, PassportService.EF_DG1)
-            Authentication.PASS
-        } catch (e: Exception) {
-            Log.w(TAG, "Chip authentication failed", e)
-            Authentication.FAILED
-        }
-    }
-
-    private fun verify(passport: Passport, encodePhoto: Boolean): ScanState.Complete {
-        val mrz = DG1File(passport.groups.getValue(1).inputStream()).mrzInfo
-        val portraits = DG2File(passport.groups.getValue(2).inputStream()).faceInfos
-        val face = portraits.firstNotNullOfOrNull { it.faceImageInfos.firstOrNull() }
-        val bytes = face?.let { image ->
-            ByteArray(image.imageLength).also { DataInputStream(image.imageInputStream).readFully(it) }
-        }
+    private fun verify(passport: PassportData, encodePhoto: Boolean): ScanState.Complete {
         val app = getApplication<MainApplication>()
-        val revocation = try {
-            val verification = app.trust.verify(passport.sod, passport.groups)
-            val signer = verification.signer
-            if (verification.authenticated && signer != null) {
-                app.revocationChecker.check(signer, app.trust.issuers(signer)).status
-            } else Revocation.NOT_CHECKED
+        val files = passport.files
+        val verification = try {
+            files.sod?.let { app.trust.verify(it, files.groups) }
         } catch (e: Exception) {
             Log.w(TAG, "Passive authentication failed", e)
-            Revocation.NOT_CHECKED
+            null
         }
-        val photo = if (!encodePhoto && bytes != null) {
-            ImageUtil.decodeImage(face.mimeType, bytes.inputStream())?.let { bitmap ->
-                bitmap.scale((bitmap.width * (PHOTO_HEIGHT.toDouble() / bitmap.height)).toInt(), PHOTO_HEIGHT)
-            }
-        } else null
-        val base64 = if (encodePhoto && bytes != null) Base64.encodeToString(bytes, Base64.DEFAULT) else null
-        return ScanState.Complete(mrz, passport.chipAuth, revocation, photo, base64)
+        val crl = if (verification?.authenticated == true && verification.signer != null) {
+            val signer = verification.signer
+            app.revocationChecker.check(signer, app.trust.issuers(signer))
+        } else CrlResult(Revocation.NOT_CHECKED)
+        val portrait = passport.images.firstOrNull { it.group == 2 || it.group == 5 }
+        val photo = if (encodePhoto) null else portrait?.decode(PHOTO_HEIGHT)?.let { bitmap ->
+            val scale = PHOTO_HEIGHT.toDouble() / maxOf(bitmap.width, bitmap.height)
+            bitmap.scale((bitmap.width * scale).toInt().coerceAtLeast(1), (bitmap.height * scale).toInt().coerceAtLeast(1))
+        }
+        val base64 = if (encodePhoto && portrait != null) Base64.encodeToString(portrait.data, Base64.DEFAULT) else null
+        return ScanState.Complete(passport, verification, crl, photo, base64)
     }
 
     companion object {

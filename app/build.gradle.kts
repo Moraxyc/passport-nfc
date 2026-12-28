@@ -53,6 +53,7 @@ android {
     }
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -71,9 +72,12 @@ kotlin {
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar)
     testImplementation(libs.junit)
+    implementation(libs.jp2)
     implementation(libs.material)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.lifecycle.livedata.core)
     implementation(libs.jmrtd)

@@ -37,11 +37,8 @@ import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputLayout
 import com.tananaev.passportreader.databinding.ActivityMainBinding
 import org.jmrtd.BACKey
-import java.text.ParsePosition
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
+import java.time.format.DateTimeFormatter
+import java.time.ZoneOffset
 
 internal fun formatMrzName(identifier: String): String =
     identifier.split('<', ' ').filter { it.isNotBlank() }.joinToString(" ")
@@ -51,10 +48,6 @@ abstract class MainActivity : AppCompatActivity() {
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
     private val adapter by lazy { NfcAdapter.getDefaultAdapter(this) }
     private val scanner by lazy { ViewModelProvider(this)[ScanViewModel::class.java] }
-    private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
-        timeZone = TimeZone.getTimeZone("UTC")
-        isLenient = false
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -83,7 +76,7 @@ abstract class MainActivity : AppCompatActivity() {
         input.setText(preferences.getString(key, null))
         fun listen(picker: MaterialDatePicker<Long>) {
             picker.addOnPositiveButtonClickListener { selection ->
-                val value = dateFormat.format(Date(selection))
+                val value = java.time.Instant.ofEpochMilli(selection).atZone(ZoneOffset.UTC).toLocalDate().toString()
                 preferences.edit { putString(key, value) }
                 input.setText(value)
             }
@@ -93,7 +86,7 @@ abstract class MainActivity : AppCompatActivity() {
         restored?.let { listen(it) }
         input.setOnClickListener {
             val builder = MaterialDatePicker.Builder.datePicker().setTitleText(field.hint)
-            parseDate(input.text.toString())?.let { builder.setSelection(it.time) }
+            parseDate(input.text.toString())?.let { builder.setSelection(it.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()) }
             val picker = builder.build()
             listen(picker)
             picker.show(supportFragmentManager, key)
@@ -101,14 +94,7 @@ abstract class MainActivity : AppCompatActivity() {
         field.setEndIconOnClickListener { input.performClick() }
     }
 
-    private fun parseDate(input: String): Date? {
-        val date = dateFormat.parse(input, ParsePosition(0)) ?: return null
-        return date.takeIf { dateFormat.format(it) == input }
-    }
-
-    private fun mrzDate(input: String): String? = parseDate(input)?.let {
-        input.substring(2).replace("-", "")
-    }
+    private fun parseDate(input: String) = parseChipDate(input.replace("-", ""))
 
     override fun onResume() {
         super.onResume()
@@ -140,19 +126,21 @@ abstract class MainActivity : AppCompatActivity() {
 
     public override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action != NfcAdapter.ACTION_TECH_DISCOVERED || binding.loadingLayout.isVisible) return
+        if (intent.action != NfcAdapter.ACTION_TECH_DISCOVERED || scanner.state.value != ScanState.Idle) return
         val tag = intent.getParcelableExtra<Tag>(NfcAdapter.EXTRA_TAG) ?: return
         val isoDep = IsoDep.get(tag) ?: return
-        val number = binding.inputPassportNumber.text.toString().trim().uppercase(Locale.ROOT)
-        val birth = mrzDate(binding.inputDateOfBirth.text.toString())
-        val expiry = mrzDate(binding.inputExpirationDate.text.toString())
+        val number = binding.inputPassportNumber.text.toString().trim().uppercase()
+        val birth = parseDate(binding.inputDateOfBirth.text.toString())
+        val expiry = parseDate(binding.inputExpirationDate.text.toString())
         if (number.isEmpty() || birth == null || expiry == null) {
             Snackbar.make(binding.root, R.string.error_input, Snackbar.LENGTH_LONG).show()
             return
         }
         WindowInsetsControllerCompat(window, binding.root).hide(WindowInsetsCompat.Type.ime())
         val encodePhoto = callingActivity != null && this.intent.getBooleanExtra("photoAsBase64", false)
-        scanner.scan(isoDep, BACKey(number, birth, expiry), encodePhoto)
+        val format = DateTimeFormatter.BASIC_ISO_DATE
+        val key = BACKey(number, birth.format(format).drop(2), expiry.format(format).drop(2))
+        scanner.scan(isoDep, key, birth, expiry, callingActivity == null, encodePhoto)
     }
 
     private fun render(state: ScanState) {
@@ -176,14 +164,14 @@ abstract class MainActivity : AppCompatActivity() {
 
     private fun showResult(result: ScanState.Complete) {
         val data = Intent().apply {
-            putExtra(ResultActivity.KEY_FIRST_NAME, formatMrzName(result.mrz.secondaryIdentifier))
-            putExtra(ResultActivity.KEY_LAST_NAME, formatMrzName(result.mrz.primaryIdentifier))
-            putExtra(ResultActivity.KEY_GENDER, result.mrz.gender.toString())
-            putExtra(ResultActivity.KEY_STATE, result.mrz.issuingState)
-            putExtra(ResultActivity.KEY_NATIONALITY, result.mrz.nationality)
+            putExtra(ResultActivity.KEY_FIRST_NAME, formatMrzName(result.passport.mrz.secondaryIdentifier))
+            putExtra(ResultActivity.KEY_LAST_NAME, formatMrzName(result.passport.mrz.primaryIdentifier))
+            putExtra(ResultActivity.KEY_GENDER, result.passport.mrz.gender.toString())
+            putExtra(ResultActivity.KEY_STATE, result.passport.mrz.issuingState)
+            putExtra(ResultActivity.KEY_NATIONALITY, result.passport.mrz.nationality)
             putExtra(ResultActivity.KEY_PASSIVE_AUTH, result.passiveAuth.wireValue)
-            putExtra(ResultActivity.KEY_REVOCATION, result.revocation.name)
-            putExtra(ResultActivity.KEY_CHIP_AUTH, result.chipAuth.wireValue)
+            putExtra(ResultActivity.KEY_REVOCATION, result.crl.status.name)
+            putExtra(ResultActivity.KEY_CHIP_AUTH, result.passport.files.chipAuth.wireValue)
             result.photo?.let { putExtra(ResultActivity.KEY_PHOTO, it) }
             result.photoBase64?.let { putExtra(ResultActivity.KEY_PHOTO_BASE64, it) }
         }
