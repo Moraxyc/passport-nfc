@@ -15,12 +15,21 @@
  */
 package com.moraxyc.passportreader
 
-import android.graphics.Bitmap
+import android.content.res.ColorStateList
+import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
+import androidx.core.widget.NestedScrollView
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.tabs.TabLayout
+import com.google.android.material.tabs.TabLayoutMediator
 import com.moraxyc.passportreader.databinding.AuthStatusBinding
 import com.moraxyc.passportreader.databinding.ScanResultBinding
 import java.time.LocalDate
@@ -37,72 +46,125 @@ internal class ResultScreen(
 ) {
     private val binding = ScanResultBinding.inflate(activity.layoutInflater, host, true)
     private val passport = result.passport
-    val selectedTab get() = binding.tabs.selectedTabPosition
+    val selectedTab: Int get() = binding.pager.currentItem
 
     init {
+        val pages = listOf(binding.overviewScroll, binding.verificationScroll, binding.chipScroll)
+        binding.pageHolder.removeAllViews()
+        binding.root.removeView(binding.pageHolder)
+        pages.forEach(::applyBottomSystemBarInset)
+
         binding.scanAgain.setOnClickListener { reset() }
         binding.exportSod.setOnClickListener { export() }
+        binding.overviewAuthSummary.setOnClickListener { binding.pager.currentItem = 1 }
+
         bindSummary()
         bindIdentity()
-        val sections = listOf(binding.overview, binding.verification, binding.chip)
+
         var trustShown = false
         var filesShown = false
-        val tabs = binding.tabs
-        for (title in listOf(R.string.overview, R.string.verification, R.string.chip)) {
-            tabs.addTab(tabs.newTab().setText(title), false)
-        }
-        tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab) {
-                sections.forEachIndexed { index, view -> view.isVisible = index == tab.position }
-                binding.authSummary.isVisible = tab.position != 2
-                binding.authSummary.isClickable = tab.position == 0
-                binding.authSummary.isFocusable = tab.position == 0
-                binding.verificationNote.isVisible = tab.position != 2 && binding.verificationNote.text.isNotEmpty()
-                if (tab.position == 1 && !trustShown) {
-                    binding.verification.showTrust(result)
-                    trustShown = true
-                }
-                if (tab.position == 2 && !filesShown) {
-                    binding.chip.showFiles(activity, passport)
-                    filesShown = true
-                }
-                binding.scroll.scrollTo(0, 0)
+        val titles = listOf(R.string.overview, R.string.verification, R.string.chip)
+        binding.pager.adapter = PageAdapter(pages) { position ->
+            if (position == 1 && !trustShown) {
+                binding.verification.showTrust(result)
+                trustShown = true
+            } else if (position == 2 && !filesShown) {
+                binding.chip.showFiles(activity, passport)
+                filesShown = true
             }
+        }
+        TabLayoutMediator(binding.tabs, binding.pager) { tab, position ->
+            tab.setText(titles[position])
+        }.attach()
+        binding.tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) = Unit
             override fun onTabUnselected(tab: TabLayout.Tab) = Unit
-            override fun onTabReselected(tab: TabLayout.Tab) = binding.scroll.smoothScrollTo(0, 0)
+            override fun onTabReselected(tab: TabLayout.Tab) {
+                pages.getOrNull(tab.position)?.smoothScrollTo(0, 0)
+            }
         })
-        binding.authSummary.setOnClickListener { tabs.getTabAt(1)?.select() }
-        tabs.getTabAt(initialTab)?.select()
+        binding.pager.setCurrentItem(initialTab.coerceIn(0, pages.lastIndex), false)
+    }
+
+    private fun applyBottomSystemBarInset(scroll: NestedScrollView) {
+        val baseBottom = scroll.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
+            val bottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            view.updatePadding(bottom = baseBottom + bottom)
+            insets
+        }
+        scroll.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                ViewCompat.requestApplyInsets(v)
+            }
+            override fun onViewDetachedFromWindow(v: View) = Unit
+        })
     }
 
     private fun bindSummary() {
         val chip = passport.files.chipAuth
         val passive = result.passiveAuth
-        binding.outputPassiveAuth.show(R.string.result_passive_auth, passive.label)
-        binding.outputChipAuth.show(R.string.result_chip_auth, chip.label)
-        val status = when (result.crl.status) {
+        val revocation = when (result.crl.status) {
             Revocation.REVOKED -> R.string.revoked
             Revocation.NOT_REVOKED -> R.string.not_revoked
             Revocation.UNKNOWN -> R.string.unknown
             Revocation.NOT_CHECKED -> R.string.not_checked
         }
-        binding.outputRevocation.show(R.string.result_revocation, status)
-        when (result.crl.status) {
-            Revocation.UNKNOWN -> binding.verificationNote.setText(R.string.unknown_note)
-            Revocation.NOT_CHECKED -> binding.verificationNote.setText(R.string.failed_note)
-            else -> Unit
-        }
+        binding.overviewPassiveAuth.show(R.string.result_passive_auth, passive.label)
+        binding.overviewRevocation.show(R.string.result_revocation, revocation)
+        binding.overviewChipAuth.show(R.string.result_chip_auth, chip.label)
+
+        binding.verificationPassiveAuth.show(R.string.result_passive_auth, passive.label)
+        binding.verificationRevocation.show(R.string.result_revocation, revocation)
+        binding.verificationChipAuth.show(R.string.result_chip_auth, chip.label)
+
+        bindNote(binding.overviewNoteCard, binding.overviewNote)
+        bindNote(binding.verificationNoteCard, binding.verificationNote)
+    }
+
+    private fun bindNote(card: MaterialCardView, textView: TextView) {
+        val note = when (result.crl.status) {
+            Revocation.REVOKED -> Triple(
+                R.string.revoked_note,
+                com.google.android.material.R.attr.colorErrorContainer,
+                com.google.android.material.R.attr.colorOnErrorContainer,
+            )
+            Revocation.NOT_CHECKED -> Triple(
+                R.string.failed_note,
+                com.google.android.material.R.attr.colorErrorContainer,
+                com.google.android.material.R.attr.colorOnErrorContainer,
+            )
+            Revocation.UNKNOWN -> Triple(
+                R.string.unknown_note,
+                com.google.android.material.R.attr.colorSurfaceContainerHigh,
+                com.google.android.material.R.attr.colorOnSurfaceVariant,
+            )
+            Revocation.NOT_REVOKED -> null
+        } ?: return
+        val (messageRes, bgAttr, fgAttr) = note
+        card.setCardBackgroundColor(MaterialColors.getColor(card, bgAttr))
+        textView.setTextColor(MaterialColors.getColor(textView, fgAttr))
+        textView.setText(messageRes)
+        card.isVisible = true
     }
 
     private fun AuthStatusBinding.show(title: Int, status: Int) {
         label.setText(title)
         value.setText(status)
-        val color = when (status) {
-            R.string.failed, R.string.revoked -> androidx.appcompat.R.attr.colorError
-            R.string.pass, R.string.not_revoked -> androidx.appcompat.R.attr.colorPrimary
-            else -> com.google.android.material.R.attr.colorOnSurfaceVariant
+        val (iconRes, colorAttr) = when (status) {
+            R.string.pass, R.string.not_revoked ->
+                R.drawable.ic_status_pass to androidx.appcompat.R.attr.colorPrimary
+            R.string.failed, R.string.revoked ->
+                R.drawable.ic_status_fail to androidx.appcompat.R.attr.colorError
+            R.string.unsupported ->
+                R.drawable.ic_status_unsupported to com.google.android.material.R.attr.colorOnSurfaceVariant
+            else ->
+                R.drawable.ic_status_unknown to com.google.android.material.R.attr.colorOnSurfaceVariant
         }
-        value.setTextColor(MaterialColors.getColor(value, color))
+        val color = MaterialColors.getColor(value, colorAttr)
+        icon.setImageResource(iconRes)
+        icon.imageTintList = ColorStateList.valueOf(color)
+        value.setTextColor(color)
     }
 
     private fun bindIdentity() {
@@ -117,11 +179,16 @@ internal class ResultScreen(
         val today = LocalDate.now()
         with(binding.identity) {
             row(R.string.input_passport_number, mrz.documentNumber)
-            row(R.string.result_gender, context.getString(when (mrz.gender.toString().uppercase()) {
-                "MALE" -> R.string.male
-                "FEMALE" -> R.string.female
-                else -> R.string.unknown
-            }))
+            row(
+                R.string.result_gender,
+                context.getString(
+                    when (mrz.gender.toString().uppercase()) {
+                        "MALE" -> R.string.male
+                        "FEMALE" -> R.string.female
+                        else -> R.string.unknown
+                    },
+                ),
+            )
             val birth = passport.birthDate
             val age = birth?.let { Period.between(it, today).years }
             if (age != null && age >= 0 && !birth.isAfter(today)) {
@@ -135,22 +202,54 @@ internal class ResultScreen(
             val expiry = passport.expiryDate
             row(R.string.issue_date, issue?.toString())
             val days = expiry?.let { ChronoUnit.DAYS.between(today, it) }
+            val expired = days != null && days < 0
             val remaining = when {
                 days == null -> null
                 days < 0 -> context.getString(R.string.expired)
                 days == 0L -> context.getString(R.string.expires_today)
                 else -> resources.getQuantityString(R.plurals.remaining, days.toInt(), days)
             }
-            row(R.string.input_expiration_date, expiry?.toString() ?: mrz.dateOfExpiry, days != null && days < 0, remaining)
+            row(R.string.input_expiration_date, expiry?.toString() ?: mrz.dateOfExpiry, expired, remaining)
             if (issue != null && expiry != null && issue < expiry) {
                 binding.validity.apply {
                     isVisible = true
                     max = ChronoUnit.DAYS.between(issue, expiry).toInt()
                     progress = ChronoUnit.DAYS.between(issue, today).toInt().coerceIn(0, max)
+                    if (expired) {
+                        setIndicatorColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorError))
+                    }
                     contentDescription = context.getString(R.string.validity)
                 }
+                binding.validityDates.isVisible = true
+                binding.validityStart.text = issue.toString()
+                binding.validityEnd.text = expiry.toString()
             }
         }
         binding.additional.showAdditional(passport)
+    }
+
+    private class PageAdapter(
+        private val pages: List<NestedScrollView>,
+        private val onBind: (Int) -> Unit,
+    ) : RecyclerView.Adapter<PageAdapter.Holder>() {
+        class Holder(view: View) : RecyclerView.ViewHolder(view)
+
+        override fun getItemCount(): Int = pages.size
+
+        override fun getItemViewType(position: Int): Int = position
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+            val page = pages[viewType]
+            (page.parent as? ViewGroup)?.removeView(page)
+            page.layoutParams = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+            return Holder(page)
+        }
+
+        override fun onBindViewHolder(holder: Holder, position: Int) {
+            onBind(position)
+        }
     }
 }

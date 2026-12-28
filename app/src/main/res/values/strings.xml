@@ -136,4 +136,9 @@
         <item quantity="other">%1$d bytes</item>
     </plurals>
     <string name="field_required">Required</string>
+    <string name="revoked_note">Document signing certificate revoked.</string>
+    <string name="copied">Copied</string>
+    <string name="show_hashes">Show digests</string>
+    <string name="hide_hashes">Hide digests</string>
+    <string name="view_verification">View verification details</string>
 </resources>

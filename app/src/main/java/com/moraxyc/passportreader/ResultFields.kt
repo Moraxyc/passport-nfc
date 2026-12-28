@@ -1,13 +1,33 @@
 package com.moraxyc.passportreader
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import androidx.annotation.AttrRes
 import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import com.google.android.material.color.MaterialColors
 import com.moraxyc.passportreader.databinding.ResultFieldBinding
 import com.moraxyc.passportreader.databinding.ResultRowBinding
+
+internal fun View.enableLongPressCopy(label: CharSequence, text: CharSequence) {
+    setOnLongClickListener {
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+            ?: return@setOnLongClickListener false
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
+        }
+        true
+    }
+}
 
 internal fun LinearLayout.heading(@StringRes title: Int) {
     val view = LayoutInflater.from(context).inflate(R.layout.section_title, this, false) as TextView
@@ -15,21 +35,34 @@ internal fun LinearLayout.heading(@StringRes title: Int) {
     addView(view)
 }
 
-internal fun LinearLayout.row(@StringRes title: Int, text: String?, error: Boolean = false, detail: String? = null) =
-    row(context.getString(title), text, error, detail)
+internal fun LinearLayout.row(
+    @StringRes title: Int,
+    text: String?,
+    error: Boolean = false,
+    detail: String? = null,
+    @AttrRes statusColorAttr: Int? = null,
+) = row(context.getString(title), text, error, detail, statusColorAttr)
 
-internal fun LinearLayout.row(title: String, text: String?, error: Boolean = false, detail: String? = null): ResultRowBinding? {
+internal fun LinearLayout.row(
+    title: String,
+    text: String?,
+    error: Boolean = false,
+    detail: String? = null,
+    @AttrRes statusColorAttr: Int? = null,
+): ResultRowBinding? {
     if (text.isNullOrBlank()) return null
     val row = ResultRowBinding.inflate(LayoutInflater.from(context), this, true)
     row.label.text = title
     row.value.text = text
     row.detail.text = detail
     row.detail.isVisible = !detail.isNullOrBlank()
-    if (error) {
-        val color = MaterialColors.getColor(row.value, androidx.appcompat.R.attr.colorError)
+    val colorAttr = statusColorAttr ?: if (error) androidx.appcompat.R.attr.colorError else null
+    if (colorAttr != null) {
+        val color = MaterialColors.getColor(row.value, colorAttr)
         row.value.setTextColor(color)
-        row.detail.setTextColor(color)
+        if (error) row.detail.setTextColor(color)
     }
+    row.root.enableLongPressCopy(title, text)
     return row
 }
 
@@ -45,15 +78,20 @@ internal fun LinearLayout.message(@StringRes text: Int) {
 internal fun LinearLayout.field(@StringRes title: Int, text: String?) {
     if (text.isNullOrBlank()) return
     val item = ResultFieldBinding.inflate(LayoutInflater.from(context), this, true)
-    item.label.setText(title)
+    val labelText = context.getString(title)
+    item.label.text = labelText
     item.value.text = text
+    item.root.enableLongPressCopy(labelText, text)
 }
 
 internal fun LinearLayout.showAdditional(passport: PassportData) {
     passport.personal?.let { data ->
         heading(R.string.more_personal)
         row(R.string.full_name, data.nameOfHolder?.let(::formatMrzName))
-        row(R.string.other_names, data.otherNames?.joinToString())
+        row(
+            R.string.other_names,
+            data.otherNames?.map(::formatMrzName)?.filter { it.isNotEmpty() }?.joinToString(),
+        )
         row(R.string.personal_no, data.personalNumber)
         if (passport.birthDate == null) row(R.string.input_date_of_birth, data.fullDateOfBirth)
         row(R.string.birth_place, data.placeOfBirth?.joinToString())
