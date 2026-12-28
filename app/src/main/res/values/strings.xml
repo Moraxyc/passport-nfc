@@ -149,6 +149,9 @@
     <string name="scan_mrz_crop_hint">Drag and zoom to place the two code lines inside the frame.</string>
     <string name="choose_photo">Choose photo</string>
     <string name="choose_photo_fallback_hint">You can also choose a passport photo from your gallery.</string>
+    <string name="ocr_model_downloading">Downloading the text recognition model…</string>
+    <string name="ocr_model_downloading_progress">Downloading the text recognition model… %1$d%%</string>
+    <string name="ocr_model_unavailable">Text recognition model unavailable. Check Google Play services and your network, then reopen this page.</string>
     <string name="rotate_photo">Rotate</string>
     <string name="recognize_crop">Recognize</string>
     <string name="recognizing_photo">Reading photo…</string>

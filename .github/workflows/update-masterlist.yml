@@ -38,7 +38,7 @@ jobs:
 
       - if: steps.diff.outputs.changed == 'true'
         name: Run unit tests
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew test
 
       - if: steps.diff.outputs.changed == 'true'
         name: Open or update pull request

@@ -22,6 +22,9 @@ import kotlin.math.max
 internal class MrzOcrEngine : Closeable {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
+    fun ensureModel(context: Context, onState: (OcrModelState) -> Unit) =
+        OcrModel.ensure(context, recognizer, onState)
+
     @OptIn(ExperimentalGetImage::class)
     fun recognizeImageProxy(
         imageProxy: ImageProxy,

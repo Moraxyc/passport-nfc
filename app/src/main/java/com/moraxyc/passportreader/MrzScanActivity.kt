@@ -26,6 +26,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
@@ -55,6 +56,9 @@ class MrzScanActivity : AppCompatActivity() {
     private val consensus = MrzConsensus()
     private val pausedForPhoto = AtomicBoolean(false)
     private val finished = AtomicBoolean(false)
+    private val ocrReady = AtomicBoolean(false)
+    private var ocrModelState: OcrModelState? = null
+    @StringRes private var statusHint = R.string.scan_mrz_hint
 
     private var cameraProvider: ProcessCameraProvider? = null
     private var camera: Camera? = null
@@ -131,8 +135,13 @@ class MrzScanActivity : AppCompatActivity() {
         binding.recognizeCropButton.setOnClickListener { recognizeManualCrop() }
         binding.cameraPermissionButton.setOnClickListener { onCameraPermissionAction() }
         setupTapToFocus()
+        binding.pickPhotoButton.isEnabled = false
         // Pre-warm ML Kit recognizer in parallel with camera startup.
-        ocrExecutor.execute { ocrEngine }
+        ocrExecutor.execute {
+            ocrEngine.ensureModel(applicationContext) { state ->
+                runOnUiThread { applyOcrModelState(state) }
+            }
+        }
 
         if (hasCameraPermission()) {
             startCamera()
@@ -247,7 +256,30 @@ class MrzScanActivity : AppCompatActivity() {
                 if (needsSettings) R.string.open_app_settings else R.string.grant_camera_permission,
             )
         }
-        binding.scanStatusText.setText(R.string.choose_photo_fallback_hint)
+        showStatus(R.string.choose_photo_fallback_hint)
+    }
+
+    private fun applyOcrModelState(state: OcrModelState) {
+        if (isDestroyed || isFinishing) return
+        ocrModelState = state
+        ocrReady.set(state == OcrModelState.Ready)
+        binding.pickPhotoButton.isEnabled = state == OcrModelState.Ready
+        renderStatus()
+    }
+
+    private fun showStatus(@StringRes hint: Int) {
+        statusHint = hint
+        renderStatus()
+    }
+
+    private fun renderStatus() {
+        when (val state = ocrModelState) {
+            is OcrModelState.Downloading -> binding.scanStatusText.text = state.percent
+                ?.let { getString(R.string.ocr_model_downloading_progress, it) }
+                ?: getString(R.string.ocr_model_downloading)
+            OcrModelState.Unavailable -> binding.scanStatusText.setText(R.string.ocr_model_unavailable)
+            OcrModelState.Ready, null -> binding.scanStatusText.setText(statusHint)
+        }
     }
 
     private fun startCamera() {
@@ -312,7 +344,7 @@ class MrzScanActivity : AppCompatActivity() {
                     binding.cameraUnavailablePanel.isVisible = false
                     binding.previewView.isVisible = true
                     binding.mrzOverlay.isVisible = true
-                    binding.scanStatusText.setText(R.string.scan_mrz_hint)
+                    showStatus(R.string.scan_mrz_hint)
                     binding.torchButton.isVisible = bound.cameraInfo.hasFlashUnit()
                     updateTorchIcon()
                 }
@@ -351,7 +383,7 @@ class MrzScanActivity : AppCompatActivity() {
     }
 
     private fun analyzeFrame(imageProxy: ImageProxy) {
-        if (finished.get() || pausedForPhoto.get()) {
+        if (finished.get() || pausedForPhoto.get() || !ocrReady.get()) {
             imageProxy.close()
             return
         }
@@ -439,7 +471,7 @@ class MrzScanActivity : AppCompatActivity() {
         binding.mrzOverlay.setLocking(false)
         binding.liveActions.isVisible = false
         binding.cropActions.isVisible = true
-        binding.scanStatusText.setText(R.string.scan_mrz_crop_hint)
+        showStatus(R.string.scan_mrz_crop_hint)
     }
 
     private fun exitCropMode() {
@@ -457,7 +489,7 @@ class MrzScanActivity : AppCompatActivity() {
             binding.previewView.isVisible = true
             binding.mrzOverlay.isVisible = true
             binding.torchButton.isVisible = activeCamera.cameraInfo.hasFlashUnit()
-            binding.scanStatusText.setText(R.string.scan_mrz_hint)
+            showStatus(R.string.scan_mrz_hint)
         } else if (hasCameraPermission()) {
             startCamera()
         } else {

@@ -147,6 +147,9 @@
     <string name="scan_mrz_crop_hint">拖动缩放，将两行机读码移入框内后点击识别。</string>
     <string name="choose_photo">从相册选择</string>
     <string name="choose_photo_fallback_hint">也可以直接从相册选择护照信息页照片。</string>
+    <string name="ocr_model_downloading">正在下载文字识别模型…</string>
+    <string name="ocr_model_downloading_progress">正在下载文字识别模型… %1$d%%</string>
+    <string name="ocr_model_unavailable">文字识别模型不可用。请检查 Google Play 服务和网络后重新打开此页面。</string>
     <string name="rotate_photo">旋转</string>
     <string name="recognize_crop">识别</string>
     <string name="recognizing_photo">正在识别照片…</string>

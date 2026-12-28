@@ -18,6 +18,17 @@ android {
         versionName = "3.5"
     }
 
+    flavorDimensions += "ocr"
+    productFlavors {
+        create("bundled") {
+            dimension = "ocr"
+        }
+        create("gms") {
+            dimension = "ocr"
+            minSdk = 24
+        }
+    }
+
     signingConfigs {
         create("release") {
             val storePath = System.getenv("KEYSTORE_FILE")
@@ -74,7 +85,9 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.androidx.exifinterface)
-    implementation(libs.mlkit.text.recognition)
+    "bundledImplementation"(libs.mlkit.text.recognition)
+    "gmsImplementation"(libs.play.services.mlkit.text.recognition)
+    "gmsImplementation"(libs.play.services.base)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.lifecycle.livedata.core)
