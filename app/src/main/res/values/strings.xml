@@ -141,5 +141,4 @@
     <string name="show_hashes">Show digests</string>
     <string name="hide_hashes">Hide digests</string>
     <string name="view_verification">View verification details</string>
-    <string name="chip_copied">Copied</string>
 </resources>

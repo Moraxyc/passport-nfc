@@ -9,7 +9,6 @@ import android.widget.BaseAdapter
 import android.widget.ListView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -100,7 +99,10 @@ class ChipFileDialogFragment : DialogFragment() {
         private const val ARG_FILE_KEY = "fileKey"
 
         internal fun newInstance(title: String, fileKey: String) = ChipFileDialogFragment().apply {
-            arguments = bundleOf(ARG_TITLE to title, ARG_FILE_KEY to fileKey)
+            arguments = Bundle().apply {
+                putString(ARG_TITLE, title)
+                putString(ARG_FILE_KEY, fileKey)
+            }
         }
     }
 }

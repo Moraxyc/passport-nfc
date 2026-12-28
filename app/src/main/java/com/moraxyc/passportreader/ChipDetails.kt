@@ -1,8 +1,6 @@
 package com.moraxyc.passportreader
 
 import android.app.Dialog
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -10,10 +8,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
-import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
-import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.HorizontalScrollView
@@ -22,7 +18,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.DialogFragment
@@ -104,7 +99,10 @@ class ImagePreviewDialogFragment : DialogFragment() {
         private const val ARG_TITLE = "title"
 
         internal fun newInstance(imageIndex: Int, title: String) = ImagePreviewDialogFragment().apply {
-            arguments = bundleOf(ARG_IMAGE_INDEX to imageIndex, ARG_TITLE to title)
+            arguments = Bundle().apply {
+                putInt(ARG_IMAGE_INDEX, imageIndex)
+                putString(ARG_TITLE, title)
+            }
         }
     }
 }
@@ -310,15 +308,7 @@ internal fun LinearLayout.showFiles(activity: AppCompatActivity, passport: Passp
 }
 
 private fun LinearLayout.addMrzCard(mrzText: String) {
-    val copyMrz = View.OnLongClickListener { view ->
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.mrz), mrzText))
-        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(context, R.string.chip_copied, Toast.LENGTH_SHORT).show()
-        }
-        true
-    }
+    val label = context.getString(R.string.mrz)
     val bodySmall = TypedValue().also {
         context.theme.resolveAttribute(com.google.android.material.R.attr.textAppearanceBodySmall, it, true)
     }
@@ -327,12 +317,12 @@ private fun LinearLayout.addMrzCard(mrzText: String) {
         typeface = Typeface.MONOSPACE
         text = mrzText
         setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface))
-        setOnLongClickListener(copyMrz)
+        enableLongPressCopy(label, mrzText)
     }
     val scroll = HorizontalScrollView(context).apply {
         scrollBarStyle = HorizontalScrollView.SCROLLBARS_INSIDE_INSET
         addView(lines)
-        setOnLongClickListener(copyMrz)
+        enableLongPressCopy(label, mrzText)
     }
     val card = MaterialCardView(context, null, com.google.android.material.R.attr.materialCardViewFilledStyle).apply {
         layoutParams = LinearLayout.LayoutParams(
@@ -347,7 +337,7 @@ private fun LinearLayout.addMrzCard(mrzText: String) {
         val pad = dp(12)
         setContentPadding(pad, pad, pad, pad)
         addView(scroll)
-        setOnLongClickListener(copyMrz)
+        enableLongPressCopy(label, mrzText)
     }
     addView(card)
 }
