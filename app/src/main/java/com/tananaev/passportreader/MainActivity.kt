@@ -213,7 +213,7 @@ abstract class MainActivity : AppCompatActivity() {
         private var imageBase64: String? = null
         private var bitmap: Bitmap? = null
         private var chipAuthResult = R.string.unsupported
-        private var passiveAuthSuccess = false
+        private var revocation = Revocation.NOT_CHECKED
 
         override fun doInBackground(vararg params: Void?): Exception? {
             try {
@@ -303,9 +303,9 @@ abstract class MainActivity : AppCompatActivity() {
             }
             service.close()
             try {
-                val trust = (application as MainApplication).trust
-                trust.authenticate(sodFile, groups)
-                passiveAuthSuccess = true
+                val app = application as MainApplication
+                val signer = app.trust.authenticate(sodFile, groups)
+                revocation = app.revocationChecker.check(signer, app.trust.issuers(signer))
             } catch (e: Exception) {
                 Log.w(TAG, "Passive authentication failed", e)
             }
@@ -326,12 +326,13 @@ abstract class MainActivity : AppCompatActivity() {
                 intent.putExtra(ResultActivity.KEY_GENDER, mrzInfo.gender.toString())
                 intent.putExtra(ResultActivity.KEY_STATE, mrzInfo.issuingState)
                 intent.putExtra(ResultActivity.KEY_NATIONALITY, mrzInfo.nationality)
-                val passiveAuthStr = if (passiveAuthSuccess) {
-                    getString(R.string.pass)
-                } else {
-                    getString(R.string.failed)
+                val passiveAuth = when (revocation) {
+                    Revocation.NOT_REVOKED -> R.string.pass
+                    Revocation.UNKNOWN -> R.string.unknown
+                    Revocation.NOT_CHECKED, Revocation.REVOKED -> R.string.failed
                 }
-                intent.putExtra(ResultActivity.KEY_PASSIVE_AUTH, passiveAuthStr)
+                intent.putExtra(ResultActivity.KEY_PASSIVE_AUTH, getString(passiveAuth))
+                intent.putExtra(ResultActivity.KEY_REVOCATION, revocation.name)
                 intent.putExtra(ResultActivity.KEY_CHIP_AUTH, getString(chipAuthResult))
                 bitmap?.let { bitmap ->
                     if (encodePhotoToBase64) {

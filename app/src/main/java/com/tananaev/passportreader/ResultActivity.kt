@@ -45,6 +45,12 @@ class ResultActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.output_nationality).text = intent.getStringExtra(KEY_NATIONALITY)
         findViewById<TextView>(R.id.output_passive_auth).text = intent.getStringExtra(KEY_PASSIVE_AUTH)
         findViewById<TextView>(R.id.output_chip_auth).text = intent.getStringExtra(KEY_CHIP_AUTH)
+        findViewById<TextView>(R.id.output_revocation).setText(when (intent.getStringExtra(KEY_REVOCATION)) {
+            Revocation.REVOKED.name -> R.string.revoked
+            Revocation.NOT_REVOKED.name -> R.string.not_revoked
+            Revocation.UNKNOWN.name -> R.string.unknown
+            else -> R.string.not_checked
+        })
         if (intent.hasExtra(KEY_PHOTO)) {
             @Suppress("DEPRECATION")
             findViewById<ImageView>(R.id.view_photo).setImageBitmap(intent.getParcelableExtra(KEY_PHOTO))
@@ -60,6 +66,7 @@ class ResultActivity : AppCompatActivity() {
         const val KEY_PHOTO = "photo"
         const val KEY_PHOTO_BASE64 = "photoBase64"
         const val KEY_PASSIVE_AUTH = "passiveAuth"
+        const val KEY_REVOCATION = "revocation"
         const val KEY_CHIP_AUTH = "chipAuth"
     }
 }

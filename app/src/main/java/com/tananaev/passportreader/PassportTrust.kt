@@ -36,6 +36,7 @@ internal class PassportTrust(masterList: InputStream) {
         val anchors = issuers(signer).mapTo(mutableSetOf()) { TrustAnchor(it, null) }
         val parameters = PKIXParameters(anchors).apply {
             date = now
+            // Check the issuer-wide ICAO CRL after verifying CMS, including across CSCA rollover.
             isRevocationEnabled = false
         }
         val path = CertificateFactory.getInstance("X.509", passportProvider).generateCertPath(listOf(signer))

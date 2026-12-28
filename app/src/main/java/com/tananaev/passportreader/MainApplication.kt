@@ -19,6 +19,7 @@ import android.app.Application
 import java.security.Security
 
 class MainApplication : Application() {
+    internal val revocationChecker = RevocationChecker()
     internal val trust by lazy { PassportTrust(assets.open("masterList")) }
 
     override fun onCreate() {

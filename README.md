@@ -4,6 +4,12 @@
 
 e-Passport NFC Reader is an Android app for reading electronic passports through your device's NFC chip. It communicates with the passport's embedded chip to retrieve the data stored on it, which can be useful for identity verification and exploring the contents of biometric travel documents.
 
+## Authentication results
+
+The reader checks the data groups, the signed security object and the document signer against the bundled CSCA master list. It then checks the signer against a current, signed ICAO revocation list. A revoked certificate fails passive authentication. If the list is unavailable or cannot be verified, passive authentication is unknown. Chip authentication is optional and reported separately.
+
+For callers using `com.tananaev.passportreader.REQUEST`, the `revocation` result is `NOT_REVOKED`, `REVOKED`, `UNKNOWN` or `NOT_CHECKED` (local verification failed). Only `Pass` in `passiveAuth` indicates success. See [Privacy](PRIVACY.md).
+
 ## Contacts
 
 Author - Anton Tananaev ([anton.tananaev@gmail.com](mailto:anton.tananaev@gmail.com))

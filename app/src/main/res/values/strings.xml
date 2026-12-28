@@ -7,7 +7,7 @@
     <string name="input_date_of_birth">Date of birth</string>
 
     <string name="info_loading">Reading data…</string>
-    <string name="info_scan_passport">Please fill the details below and place your phone on top of the passport.\n\nFollowing information is required to decrypt passport data locally. We do not store, upload or share any of your data. The app is completely open source and available for audit.</string>
+    <string name="info_scan_passport">Enter the details below, then hold your phone against the passport. Your details are saved on this device. The app checks the signing certificate against a public revocation list from ICAO. Only the issuing authority is requested.</string>
     <string name="error_input">Please provide details to read passport</string>
     <string name="error_read">Failed to read passport</string>
 
@@ -19,6 +19,11 @@
     <string name="result_passive_auth">Passive Authentication</string>
     <string name="result_chip_auth">Chip Authentication</string>
 
+    <string name="result_revocation">Signing certificate</string>
+    <string name="revoked">Revoked</string>
+    <string name="not_revoked">Not revoked</string>
+    <string name="unknown">Unknown</string>
+    <string name="not_checked">Not checked</string>
     <string name="pass">Pass</string>
     <string name="unsupported">Not supported</string>
     <string name="failed">Failed</string>

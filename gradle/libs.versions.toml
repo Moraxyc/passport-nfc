@@ -9,7 +9,6 @@ spongycastle-prov = "com.madgag.spongycastle:prov:1.58.0.0"
 jnbis = "com.github.mhshams:jnbis:1.1.0"
 # do not update
 bcpkix-jdk15on = "org.bouncycastle:bcpkix-jdk15on:1.65"
-commons-io = "commons-io:commons-io:2.22.0"
 firebase-bom = "com.google.firebase:firebase-bom:34.3.0"
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }

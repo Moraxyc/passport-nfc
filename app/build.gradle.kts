@@ -76,7 +76,6 @@ dependencies {
     implementation(libs.spongycastle.prov)
     implementation(libs.jnbis)
     implementation(libs.bcpkix.jdk15on) // do not update
-    implementation(libs.commons.io)
     "googleImplementation"(platform(libs.firebase.bom))
     "googleImplementation"(libs.firebase.analytics)
     "googleImplementation"(libs.firebase.crashlytics)
