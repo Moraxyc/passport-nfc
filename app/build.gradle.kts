@@ -14,8 +14,8 @@ android {
         applicationId = "com.moraxyc.passportreader"
         minSdk = 23
         targetSdk = 37
-        versionCode = 23
-        versionName = "3.4"
+        versionCode = 24
+        versionName = "3.5"
     }
 
     signingConfigs {
