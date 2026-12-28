@@ -15,46 +15,77 @@
  */
 package com.tananaev.passportreader
 
+import android.graphics.Bitmap
 import android.os.Bundle
-import android.view.View
-import android.widget.ImageView
-import android.widget.TextView
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.Toolbar
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import androidx.core.content.IntentCompat
+import androidx.core.view.isVisible
+import com.google.android.material.color.MaterialColors
+import com.tananaev.passportreader.databinding.ActivityResultBinding
+import com.tananaev.passportreader.databinding.ResultRowBinding
 
 class ResultActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_result)
-
-        setSupportActionBar(findViewById<Toolbar>(R.id.toolbar))
-
-        val root = findViewById<View>(android.R.id.content)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
+        val binding = ActivityResultBinding.inflate(layoutInflater)
+        showScreen(binding.root, binding.toolbar)
+        supportActionBar?.apply {
+            setTitle(R.string.result_title)
+            setDisplayHomeAsUpEnabled(true)
         }
+        binding.scanAgain.setOnClickListener { finish() }
+        binding.outputFirstName.show(R.string.result_first_name, intent.getStringExtra(KEY_FIRST_NAME))
+        binding.outputLastName.show(R.string.result_last_name, intent.getStringExtra(KEY_LAST_NAME))
+        val gender = when (intent.getStringExtra(KEY_GENDER)?.uppercase()) {
+            "MALE" -> R.string.male
+            "FEMALE" -> R.string.female
+            else -> R.string.unknown
+        }
+        binding.outputGender.show(R.string.result_gender, getString(gender))
+        binding.outputState.show(R.string.result_state, intent.getStringExtra(KEY_STATE))
+        binding.outputNationality.show(R.string.result_nationality, intent.getStringExtra(KEY_NATIONALITY))
+        val photo = IntentCompat.getParcelableExtra(intent, KEY_PHOTO, Bitmap::class.java)
+        binding.viewPhoto.isVisible = photo != null
+        binding.viewPhoto.setImageBitmap(photo)
 
-        findViewById<TextView>(R.id.output_first_name).text = intent.getStringExtra(KEY_FIRST_NAME)
-        findViewById<TextView>(R.id.output_last_name).text = intent.getStringExtra(KEY_LAST_NAME)
-        findViewById<TextView>(R.id.output_gender).text = intent.getStringExtra(KEY_GENDER)
-        findViewById<TextView>(R.id.output_state).text = intent.getStringExtra(KEY_STATE)
-        findViewById<TextView>(R.id.output_nationality).text = intent.getStringExtra(KEY_NATIONALITY)
-        findViewById<TextView>(R.id.output_passive_auth).text = intent.getStringExtra(KEY_PASSIVE_AUTH)
-        findViewById<TextView>(R.id.output_chip_auth).text = intent.getStringExtra(KEY_CHIP_AUTH)
-        findViewById<TextView>(R.id.output_revocation).setText(when (intent.getStringExtra(KEY_REVOCATION)) {
-            Revocation.REVOKED.name -> R.string.revoked
-            Revocation.NOT_REVOKED.name -> R.string.not_revoked
-            Revocation.UNKNOWN.name -> R.string.unknown
+        binding.outputPassiveAuth.showAuthentication(R.string.result_passive_auth, KEY_PASSIVE_AUTH)
+        binding.outputChipAuth.showAuthentication(R.string.result_chip_auth, KEY_CHIP_AUTH)
+        val revocation = Revocation.entries.firstOrNull { it.name == intent.getStringExtra(KEY_REVOCATION) }
+        val status = when (revocation) {
+            Revocation.REVOKED -> R.string.revoked
+            Revocation.NOT_REVOKED -> R.string.not_revoked
+            Revocation.UNKNOWN -> R.string.unknown
             else -> R.string.not_checked
-        })
-        if (intent.hasExtra(KEY_PHOTO)) {
-            @Suppress("DEPRECATION")
-            findViewById<ImageView>(R.id.view_photo).setImageBitmap(intent.getParcelableExtra(KEY_PHOTO))
         }
+        binding.outputRevocation.show(R.string.result_revocation, getString(status), revocation == Revocation.REVOKED)
+        val note = when (revocation) {
+            Revocation.REVOKED -> R.string.revoked_note
+            Revocation.UNKNOWN -> R.string.unknown_note
+            Revocation.NOT_REVOKED -> null
+            else -> R.string.failed_note
+        }
+        if (note != null) {
+            binding.verificationNote.isVisible = true
+            binding.verificationNote.setText(note)
+        }
+    }
+
+    private fun ResultRowBinding.showAuthentication(@StringRes title: Int, extra: String) {
+        val result = Authentication.entries.firstOrNull { it.wireValue == intent.getStringExtra(extra) }
+            ?: Authentication.UNKNOWN
+        show(title, getString(result.label), result == Authentication.FAILED)
+    }
+
+    private fun ResultRowBinding.show(@StringRes title: Int, text: String?, error: Boolean = false) {
+        label.setText(title)
+        value.text = text
+        if (error) value.setTextColor(MaterialColors.getColor(value, androidx.appcompat.R.attr.colorError))
+    }
+
+    override fun onSupportNavigateUp(): Boolean {
+        finish()
+        return true
     }
 
     companion object {

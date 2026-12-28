@@ -16,6 +16,7 @@
 package com.tananaev.passportreader
 
 import android.app.Application
+import com.google.android.material.color.DynamicColors
 import java.security.Security
 
 class MainApplication : Application() {
@@ -24,6 +25,7 @@ class MainApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        DynamicColors.applyToActivitiesIfAvailable(this)
         Security.insertProviderAt(passportProvider, 1)
     }
 }

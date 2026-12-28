@@ -11,6 +11,10 @@ android {
     namespace = "com.tananaev.passportreader"
     compileSdk = 37
 
+    buildFeatures {
+        viewBinding = true
+    }
+
     defaultConfig {
         applicationId = "com.tananaev.passportreader"
         minSdk = 23
@@ -70,7 +74,8 @@ dependencies {
     testImplementation(libs.junit)
     implementation(libs.material)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.materialdatetimepicker)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.androidx.lifecycle.livedata.core)
     implementation(libs.jmrtd)
     implementation(libs.scuba.sc.android)
     implementation(libs.spongycastle.prov)

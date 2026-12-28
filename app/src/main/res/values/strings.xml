@@ -1,31 +1,44 @@
 <resources>
-
     <string name="app_name">e-Passport Reader</string>
-
+    <string name="scan_title">Scan with NFC</string>
+    <string name="info_scan_passport">Enter the details below, then hold the back of your phone against the passport.</string>
+    <string name="nfc_off">NFC is off</string>
+    <string name="nfc_hint">Turn on NFC to read the passport chip.</string>
+    <string name="no_nfc">NFC unavailable</string>
+    <string name="no_nfc_hint">Use a phone with NFC to read the passport chip.</string>
+    <string name="nfc_settings">NFC settings</string>
+    <string name="details">Passport details</string>
     <string name="input_passport_number">Passport number</string>
-    <string name="input_expiration_date">Expiration date</string>
     <string name="input_date_of_birth">Date of birth</string>
-
-    <string name="info_loading">Reading data…</string>
-    <string name="info_scan_passport">Enter the details below, then hold your phone against the passport. Your details are saved on this device. The app checks the signing certificate against a public revocation list from ICAO. Only the issuing authority is requested.</string>
-    <string name="error_input">Please provide details to read passport</string>
-    <string name="error_read">Failed to read passport</string>
-
-    <string name="result_first_name">First name</string>
-    <string name="result_last_name">Last name</string>
+    <string name="input_expiration_date">Date of expiry</string>
+    <string name="privacy_hint">Your details are saved on this device. Only the issuing authority is sent to ICAO to request the public revocation list.</string>
+    <string name="info_loading">Reading chip…\nKeep your phone still.</string>
+    <string name="info_verifying">Checking the signature and revocation list…\nYou can move your phone now.</string>
+    <string name="error_input">Complete all three fields before scanning.</string>
+    <string name="error_read">Could not read the chip. Check the details and hold your phone still against the passport.</string>
+    <string name="result_title">Scan results</string>
+    <string name="verification">Verification</string>
+    <string name="holder">Passport holder</string>
+    <string name="photo">Passport photo</string>
+    <string name="result_first_name">Given names</string>
+    <string name="result_last_name">Surname</string>
     <string name="result_gender">Gender</string>
-    <string name="result_state">Country</string>
+    <string name="male">Male</string>
+    <string name="female">Female</string>
+    <string name="result_state">Issuing state</string>
     <string name="result_nationality">Nationality</string>
-    <string name="result_passive_auth">Passive Authentication</string>
-    <string name="result_chip_auth">Chip Authentication</string>
-
+    <string name="result_passive_auth">Passive authentication</string>
+    <string name="result_chip_auth">Chip authentication</string>
     <string name="result_revocation">Signing certificate</string>
     <string name="revoked">Revoked</string>
     <string name="not_revoked">Not revoked</string>
     <string name="unknown">Unknown</string>
     <string name="not_checked">Not checked</string>
     <string name="pass">Pass</string>
-    <string name="unsupported">Not supported</string>
     <string name="failed">Failed</string>
-
+    <string name="unsupported">Not supported</string>
+    <string name="revoked_note">The issuing authority has revoked this signing certificate. The passport data cannot be trusted.</string>
+    <string name="unknown_note">A current revocation list could not be verified. Check your connection and scan again.</string>
+    <string name="failed_note">The data or signature could not be verified.</string>
+    <string name="scan_again">Scan again</string>
 </resources>

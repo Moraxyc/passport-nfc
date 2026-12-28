@@ -18,9 +18,8 @@
             android:value="ca-app-pub-9061647223840223~3001602354"/>
 
         <activity
-            android:exported="true"
-            android:name=".ResultActivity"
-            android:screenOrientation="fullSensor" />
+            android:exported="false"
+            android:name=".ResultActivity" />
 
     </application>
 

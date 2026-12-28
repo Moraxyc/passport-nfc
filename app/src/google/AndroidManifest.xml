@@ -4,7 +4,6 @@
 
         <activity
             android:name=".GoogleActivity"
-            android:screenOrientation="fullSensor"
             android:exported="true">
 
             <intent-filter>
