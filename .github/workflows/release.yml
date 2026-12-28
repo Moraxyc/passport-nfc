@@ -22,7 +22,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Run unit tests
-        run: ./gradlew testReleaseUnitTest
+        run: ./gradlew testDebugUnitTest
 
       - name: Decode release keystore
         env:
