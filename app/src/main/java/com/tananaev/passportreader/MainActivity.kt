@@ -51,7 +51,7 @@ import org.jmrtd.BACKey
 internal fun formatMrzName(identifier: String): String =
     identifier.split('<', ' ').filter { it.isNotBlank() }.joinToString(" ")
 
-abstract class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val preferences by lazy { PreferenceManager.getDefaultSharedPreferences(this) }
     private val adapter by lazy { NfcAdapter.getDefaultAdapter(this) }
@@ -192,7 +192,6 @@ abstract class MainActivity : AppCompatActivity() {
             resultScreen = null
         }
         binding.resultHost.isVisible = showingResult
-        binding.bottomContainer.isVisible = !showingResult && !busy
         binding.mainLayout.isVisible = !busy && !showingResult
         binding.loadingLayout.isVisible = busy
         when (state) {

@@ -3,8 +3,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.google.services)
-    alias(libs.plugins.firebase.crashlytics)
 }
 
 android {
@@ -33,15 +31,6 @@ android {
                 keyPassword = System.getenv("KEY_PASSWORD")
             }
         }
-    }
-
-    flavorDimensions += "default"
-    productFlavors {
-        create("regular") {
-            isDefault = true
-            extra["enableCrashlytics"] = false
-        }
-        create("google")
     }
 
     buildTypes {
@@ -85,9 +74,4 @@ dependencies {
     implementation(libs.spongycastle.prov)
     implementation(libs.jnbis)
     implementation(libs.bcpkix.jdk15on) // do not update
-    "googleImplementation"(platform(libs.firebase.bom))
-    "googleImplementation"(libs.firebase.analytics)
-    "googleImplementation"(libs.firebase.crashlytics)
-    "googleImplementation"(libs.play.services.ads)
-    "googleImplementation"(libs.play.review.ktx)
 }
