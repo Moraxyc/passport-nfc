@@ -47,7 +47,7 @@ private fun LinearLayout.certificate(cert: X509Certificate) {
 
 private fun LinearLayout.step(number: Int, title: Int): LinearLayout {
     val item = ChainStepBinding.inflate(LayoutInflater.from(context), this, true)
-    item.step.text = number.toString()
+    item.step.text = "%d".format(number)
     item.title.setText(title)
     item.connector.isVisible = number < 3
     return item.content

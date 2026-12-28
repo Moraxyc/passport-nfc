@@ -62,7 +62,7 @@
     <string name="revoked_at">Revoked on</string>
     <string name="source">Source</string>
     <string name="group_checks">Data group hashes</string>
-    <string name="group_count">%1$d of %2$d hashes match</string>
+    <string name="group_count">%1$d / %2$d</string>
     <string name="restricted">Restricted</string>
     <string name="unread">Unread</string>
     <string name="access">Access protocol</string>
@@ -72,8 +72,8 @@
     <string name="portrait">Portrait</string>
     <string name="image">Image</string>
     <string name="no_preview">Preview unavailable</string>
-    <string name="more_personal">Personal details · DG11</string>
-    <string name="more_document">Document details · DG12</string>
+    <string name="more_personal">Personal details</string>
+    <string name="more_document">Document details</string>
     <string name="birth_place">Place of birth</string>
     <string name="personal_no">Personal number</string>
     <string name="other_names">Other names</string>
@@ -94,14 +94,12 @@
     <string name="full_name">Full name</string>
     <string name="optional">Optional data</string>
     <string name="document_code">Document code</string>
-    <string name="name_age">%1$d years</string>
-    <string name="remaining">%1$d days left</string>
+    <string name="name_age">Age %1$d</string>
     <string name="expires_today">Expires today</string>
     <string name="expired">Expired</string>
     <string name="files">Chip files</string>
     <string name="protocols">Security protocols · DG14</string>
     <string name="active_key">Active authentication · DG15</string>
-    <string name="bytes">%1$d bytes</string>
     <string name="original">Original EF.SOD</string>
     <string name="no_hash">No reference digest</string>
     <string name="signed">Verified</string>
@@ -134,4 +132,13 @@
     <string name="group_14">Security options</string>
     <string name="group_15">Active authentication key</string>
     <string name="group_16">Persons to notify</string>
+    <string name="file_title">DG%1$d · %2$s</string>
+    <plurals name="remaining">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <plurals name="bytes">
+        <item quantity="one">%1$d byte</item>
+        <item quantity="other">%1$d bytes</item>
+    </plurals>
 </resources>

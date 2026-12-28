@@ -138,7 +138,7 @@ internal class ResultScreen(
                 days == null -> mrz.dateOfExpiry
                 days < 0 -> context.getString(R.string.with_detail, expiry, context.getString(R.string.expired))
                 days == 0L -> context.getString(R.string.with_detail, expiry, context.getString(R.string.expires_today))
-                else -> context.getString(R.string.with_detail, expiry, context.getString(R.string.remaining, days))
+                else -> context.getString(R.string.with_detail, expiry, resources.getQuantityString(R.plurals.remaining, days.toInt(), days))
             }
             row(R.string.input_expiration_date, end, days != null && days < 0)
             if (issue != null && expiry != null && issue < expiry) {

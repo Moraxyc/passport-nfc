@@ -62,7 +62,7 @@
     <string name="revoked_at">吊销时间</string>
     <string name="source">来源</string>
     <string name="group_checks">数据组摘要校验</string>
-    <string name="group_count">已读取 %2$d 组，%1$d 组摘要匹配</string>
+    <string name="group_count">%1$d / %2$d</string>
     <string name="restricted">访问受限</string>
     <string name="unread">未读取</string>
     <string name="access">访问协议</string>
@@ -72,8 +72,8 @@
     <string name="portrait">人像</string>
     <string name="image">图像</string>
     <string name="no_preview">无法预览</string>
-    <string name="more_personal">个人资料 · DG11</string>
-    <string name="more_document">证件资料 · DG12</string>
+    <string name="more_personal">个人资料</string>
+    <string name="more_document">证件资料</string>
     <string name="birth_place">出生地</string>
     <string name="personal_no">个人号码</string>
     <string name="other_names">其他姓名</string>
@@ -95,13 +95,11 @@
     <string name="optional">可选数据</string>
     <string name="document_code">证件类型</string>
     <string name="name_age">%1$d 岁</string>
-    <string name="remaining">还剩 %1$d 天</string>
     <string name="expires_today">今天到期</string>
     <string name="expired">已过期</string>
     <string name="files">芯片文件</string>
     <string name="protocols">安全协议 · DG14</string>
     <string name="active_key">主动认证公钥 · DG15</string>
-    <string name="bytes">%1$d 字节</string>
     <string name="original">原始 EF.SOD</string>
     <string name="no_hash">无参考摘要</string>
     <string name="signed">验证通过</string>
@@ -134,4 +132,11 @@
     <string name="group_14">安全选项</string>
     <string name="group_15">主动认证公钥</string>
     <string name="group_16">紧急联系人</string>
+    <string name="file_title">DG%1$d · %2$s</string>
+    <plurals name="remaining">
+        <item quantity="other">还剩 %1$d 天</item>
+    </plurals>
+    <plurals name="bytes">
+        <item quantity="other">%1$d 字节</item>
+    </plurals>
 </resources>

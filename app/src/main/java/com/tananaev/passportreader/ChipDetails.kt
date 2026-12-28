@@ -34,13 +34,15 @@ internal fun ChipImage.showPreview(activity: AppCompatActivity) {
     }
 }
 
+private fun LinearLayout.byteCount(size: Int) = resources.getQuantityString(R.plurals.bytes, size, size)
+
 internal fun LinearLayout.showFiles(activity: AppCompatActivity, passport: PassportData) {
     val files = passport.files
     val mrz = passport.mrz
     row(R.string.access, files.accessProtocol ?: context.getString(R.string.unknown))
     row("LDS", files.directory?.ldsVersion ?: files.sod?.ldsVersion)
     row("Unicode", files.directory?.unicodeVersion ?: files.sod?.unicodeVersion)
-    row(R.string.original, context.getString(R.string.bytes, files.sodBytes.size))
+    row(R.string.original, byteCount(files.sodBytes.size))
     heading(R.string.mrz)
     val lines = TextView(context).apply {
         typeface = Typeface.MONOSPACE
@@ -66,7 +68,7 @@ internal fun LinearLayout.showFiles(activity: AppCompatActivity, passport: Passp
         }
         item.caption.text = listOfNotNull(
             "DG" + image.group + " · " + context.getString(label), image.type, image.dimensions,
-            context.getString(R.string.bytes, image.data.size),
+            byteCount(image.data.size),
         ).joinToString("\n")
         activity.lifecycleScope.launch {
             val bitmap = withContext(Dispatchers.Default) { image.decode(240) }
@@ -85,10 +87,10 @@ internal fun LinearLayout.showFiles(activity: AppCompatActivity, passport: Passp
     for (number in files.advertised) {
         val data = files.groups[number]
         val value = when {
-            data != null -> context.getString(R.string.bytes, data.size)
+            data != null -> byteCount(data.size)
             isRestricted(number) -> context.getString(R.string.restricted)
             else -> context.getString(R.string.unread)
         }
-        row("DG$number · " + groupNames[number - 1], value)
+        row(context.getString(R.string.file_title, number, groupNames[number - 1]), value)
     }
 }
