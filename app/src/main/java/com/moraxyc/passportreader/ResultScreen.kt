@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.tananaev.passportreader
+package com.moraxyc.passportreader
 
 import android.graphics.Bitmap
 import android.view.ViewGroup
@@ -21,8 +21,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.tabs.TabLayout
-import com.tananaev.passportreader.databinding.AuthStatusBinding
-import com.tananaev.passportreader.databinding.ScanResultBinding
+import com.moraxyc.passportreader.databinding.AuthStatusBinding
+import com.moraxyc.passportreader.databinding.ScanResultBinding
 import java.time.LocalDate
 import java.time.Period
 import java.time.temporal.ChronoUnit

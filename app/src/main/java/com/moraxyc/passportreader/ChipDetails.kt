@@ -1,4 +1,4 @@
-package com.tananaev.passportreader
+package com.moraxyc.passportreader
 
 import android.graphics.Color
 import android.graphics.Typeface
@@ -14,7 +14,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.tananaev.passportreader.databinding.ChipImageBinding
+import com.moraxyc.passportreader.databinding.ChipImageBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

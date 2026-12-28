@@ -1,11 +1,11 @@
-package com.tananaev.passportreader
+package com.moraxyc.passportreader
 
 import android.view.LayoutInflater
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
-import com.tananaev.passportreader.databinding.ChainStepBinding
+import com.moraxyc.passportreader.databinding.ChainStepBinding
 import java.security.MessageDigest
 import java.security.PublicKey
 import java.security.cert.X509Certificate

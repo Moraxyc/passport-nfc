@@ -1,4 +1,4 @@
-package com.tananaev.passportreader
+package com.moraxyc.passportreader
 
 import android.util.Log
 import org.jmrtd.lds.icao.DG11File

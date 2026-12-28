@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">电子护照阅读器</string>
+    <string name="app_name">护照核验</string>
     <string name="scan_title">读取护照</string>
     <string name="info_scan_passport">填好信息后，将手机背面贴紧护照。</string>
     <string name="nfc_off">NFC 已关闭</string>

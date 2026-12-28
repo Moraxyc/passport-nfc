@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">e-Passport Reader</string>
+    <string name="app_name">Passport NFC</string>
     <string name="scan_title">Scan with NFC</string>
     <string name="info_scan_passport">Enter your details and hold the back of your phone against the passport.</string>
     <string name="nfc_off">NFC is off</string>

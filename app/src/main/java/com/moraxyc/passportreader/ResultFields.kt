@@ -1,4 +1,4 @@
-package com.tananaev.passportreader
+package com.moraxyc.passportreader
 
 import android.view.LayoutInflater
 import android.widget.LinearLayout
@@ -6,8 +6,8 @@ import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import com.google.android.material.color.MaterialColors
-import com.tananaev.passportreader.databinding.ResultFieldBinding
-import com.tananaev.passportreader.databinding.ResultRowBinding
+import com.moraxyc.passportreader.databinding.ResultFieldBinding
+import com.moraxyc.passportreader.databinding.ResultRowBinding
 
 internal fun LinearLayout.heading(@StringRes title: Int) {
     val view = LayoutInflater.from(context).inflate(R.layout.section_title, this, false) as TextView

@@ -1,4 +1,4 @@
-package com.tananaev.passportreader
+package com.moraxyc.passportreader
 
 import org.jmrtd.lds.icao.COMFile
 import org.junit.Assert.assertEquals

@@ -15,7 +15,7 @@
  */
 @file:Suppress("DEPRECATION")
 
-package com.tananaev.passportreader
+package com.moraxyc.passportreader
 
 import android.app.PendingIntent
 import android.content.Intent
@@ -39,7 +39,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputLayout
-import com.tananaev.passportreader.databinding.ActivityMainBinding
+import com.moraxyc.passportreader.databinding.ActivityMainBinding
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter

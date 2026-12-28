@@ -23,7 +23,7 @@
             </intent-filter>
 
             <intent-filter>
-                <action android:name="com.tananaev.passportreader.REQUEST" />
+                <action android:name="com.moraxyc.passportreader.REQUEST" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 

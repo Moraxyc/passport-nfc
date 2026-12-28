@@ -1,4 +1,4 @@
-package com.tananaev.passportreader
+package com.moraxyc.passportreader
 
 import org.bouncycastle.asn1.ASN1ApplicationSpecific
 import org.bouncycastle.asn1.ASN1InputStream

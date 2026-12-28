@@ -1,4 +1,4 @@
-package com.tananaev.passportreader
+package com.moraxyc.passportreader
 
 import android.nfc.tech.IsoDep
 import android.util.Log

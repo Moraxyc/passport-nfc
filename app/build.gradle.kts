@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.tananaev.passportreader"
+    namespace = "com.moraxyc.passportreader"
     compileSdk = 37
 
     buildFeatures {
@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.tananaev.passportreader"
+        applicationId = "com.moraxyc.passportreader"
         minSdk = 23
         targetSdk = 37
         versionCode = 23
