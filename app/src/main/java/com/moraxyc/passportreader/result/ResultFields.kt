@@ -1,4 +1,4 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.result
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -13,6 +13,7 @@ import androidx.annotation.AttrRes
 import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import com.google.android.material.color.MaterialColors
+import com.moraxyc.passportreader.R
 import com.moraxyc.passportreader.chip.PassportData
 import com.moraxyc.passportreader.databinding.ResultFieldBinding
 import com.moraxyc.passportreader.databinding.ResultRowBinding

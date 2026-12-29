@@ -1,4 +1,4 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.result
 
 import android.app.Dialog
 import android.content.Context
@@ -26,6 +26,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.moraxyc.passportreader.R
 import com.moraxyc.passportreader.chip.ChipImage
 import com.moraxyc.passportreader.chip.PassportData
 import com.moraxyc.passportreader.chip.isRestricted

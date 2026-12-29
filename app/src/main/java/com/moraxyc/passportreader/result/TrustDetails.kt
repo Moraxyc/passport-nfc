@@ -1,4 +1,4 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.result
 
 import android.animation.ValueAnimator
 import android.content.res.ColorStateList
@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
+import com.moraxyc.passportreader.R
 import com.moraxyc.passportreader.chip.isRestricted
 import com.moraxyc.passportreader.databinding.ChainStepBinding
 import com.moraxyc.passportreader.scan.ScanState

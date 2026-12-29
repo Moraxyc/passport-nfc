@@ -21,6 +21,7 @@ local.properties
 # Nix / Python
 result
 result-*
+!app/src/**/result/
 .direnv/
 __pycache__/
 *.py[cod]

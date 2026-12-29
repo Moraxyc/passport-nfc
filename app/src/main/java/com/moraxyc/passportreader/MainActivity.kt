@@ -52,11 +52,11 @@ import com.google.android.material.textfield.TextInputLayout
 import com.google.android.material.transition.MaterialFadeThrough
 import com.moraxyc.passportreader.chip.parseChipDate
 import com.moraxyc.passportreader.databinding.ActivityMainBinding
-import com.moraxyc.passportreader.scan.Portrait
+import com.moraxyc.passportreader.result.ResultScreen
+import com.moraxyc.passportreader.result.toResultIntent
 import com.moraxyc.passportreader.scan.ScanError
 import com.moraxyc.passportreader.scan.ScanState
 import com.moraxyc.passportreader.scan.ScanViewModel
-import com.moraxyc.passportreader.trust.Authentication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -64,9 +64,6 @@ import org.jmrtd.BACKey
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-
-internal fun formatMrzName(identifier: String): String =
-    identifier.split('<', ' ').filter { it.isNotBlank() }.joinToString(" ")
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
@@ -289,7 +286,8 @@ class MainActivity : AppCompatActivity() {
             binding.root.performHapticFeedback(feedback)
         }
         if (state is ScanState.Complete && callingActivity != null) {
-            returnResult(state)
+            setResult(RESULT_OK, state.toResultIntent())
+            finish()
             return
         }
         val busy = state == ScanState.Reading || state == ScanState.Verifying
@@ -342,39 +340,11 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
     }
 
-    private fun returnResult(result: ScanState.Complete) {
-        val mrz = result.passport.mrz
-        val data = Intent().apply {
-            putExtra("firstName", formatMrzName(mrz.secondaryIdentifier))
-            putExtra("lastName", formatMrzName(mrz.primaryIdentifier))
-            putExtra("gender", mrz.gender.toString())
-            putExtra("state", mrz.issuingState)
-            putExtra("nationality", mrz.nationality)
-            putExtra("passiveAuth", result.authentication.status.wireValue)
-            putExtra("revocation", result.authentication.crl.status.name)
-            putExtra("chipAuth", result.passport.files.chipAuth.wireValue)
-            when (val portrait = result.portrait) {
-                is Portrait.Preview -> putExtra("photo", portrait.bitmap)
-                is Portrait.Encoded -> putExtra("photoBase64", portrait.base64)
-                null -> Unit
-            }
-        }
-        setResult(RESULT_OK, data)
-        finish()
-    }
-
     companion object {
         private const val KEY_PASSPORT_NUMBER = "passportNumber"
         private const val KEY_EXPIRATION_DATE = "expirationDate"
         private const val KEY_BIRTH_DATE = "birthDate"
     }
-}
-
-private val Authentication.wireValue: String get() = when (this) {
-    Authentication.PASS -> "Pass"
-    Authentication.FAILED -> "Failed"
-    Authentication.UNKNOWN -> "Unknown"
-    Authentication.UNSUPPORTED -> "Not supported"
 }
 
 private val ScanError.message: Int get() = when (this) {

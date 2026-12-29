@@ -1,4 +1,4 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.result
 
 import android.app.Dialog
 import android.os.Bundle
@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.moraxyc.passportreader.R
 import com.moraxyc.passportreader.chip.ChipFiles
 import com.moraxyc.passportreader.databinding.DialogChipFileHeaderBinding
 import com.moraxyc.passportreader.scan.ScanState

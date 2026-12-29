@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.result
 
 import android.content.res.ColorStateList
 import android.view.View
@@ -30,6 +30,7 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
+import com.moraxyc.passportreader.R
 import com.moraxyc.passportreader.databinding.AuthStatusBinding
 import com.moraxyc.passportreader.databinding.ScanResultBinding
 import com.moraxyc.passportreader.scan.Portrait

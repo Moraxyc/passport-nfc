@@ -1,4 +1,4 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.result
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
