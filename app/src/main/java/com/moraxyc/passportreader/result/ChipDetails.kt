@@ -116,7 +116,7 @@ class ImagePreviewDialogFragment : DialogFragment() {
 
 private fun ChipImage.labelRes(passport: PassportData): Int = when (group) {
     2, 5 -> R.string.portrait
-    7 -> R.string.signature
+    7 -> R.string.handwritten_signature
     11 -> R.string.citizenship
     12 -> if (data === passport.document?.imageOfFront) R.string.image_front else R.string.image_rear
     else -> R.string.image
