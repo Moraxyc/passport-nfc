@@ -17,11 +17,12 @@ package com.moraxyc.passportreader
 
 import android.app.Application
 import com.google.android.material.color.DynamicColors
+import com.moraxyc.passportreader.trust.PassportVerifier
+import com.moraxyc.passportreader.trust.passportProvider
 import java.security.Security
 
 class MainApplication : Application() {
-    internal val revocationChecker = RevocationChecker()
-    internal val trust by lazy { PassportTrust(assets.open("masterList")) }
+    internal val verifier = PassportVerifier { assets.open("masterList") }
 
     override fun onCreate() {
         super.onCreate()

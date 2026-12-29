@@ -1,7 +1,8 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.chip
 
 import android.nfc.tech.IsoDep
 import android.util.Log
+import com.moraxyc.passportreader.trust.Authentication
 import net.sf.scuba.smartcards.CardService
 import org.jmrtd.BACKeySpec
 import org.jmrtd.PassportService

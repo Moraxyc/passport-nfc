@@ -1,4 +1,4 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.chip
 
 import org.jmrtd.lds.ChipAuthenticationInfo
 import org.jmrtd.lds.ChipAuthenticationPublicKeyInfo

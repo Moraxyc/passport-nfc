@@ -1,4 +1,4 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.chip
 
 import android.util.Log
 import org.jmrtd.lds.icao.DG11File

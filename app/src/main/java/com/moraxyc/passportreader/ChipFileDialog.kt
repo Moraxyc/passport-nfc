@@ -12,9 +12,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.moraxyc.passportreader.chip.ChipFiles
 import com.moraxyc.passportreader.databinding.DialogChipFileHeaderBinding
-import java.util.Locale
+import com.moraxyc.passportreader.scan.ScanState
+import com.moraxyc.passportreader.scan.ScanViewModel
 import kotlin.math.roundToInt
+import java.util.Locale
 
 internal const val FILE_KEY_SOD = "SOD"
 

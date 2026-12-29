@@ -1,10 +1,10 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.scan
 
-import java.io.IOException
 import net.sf.scuba.smartcards.CardServiceException
 import org.jmrtd.AccessDeniedException
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.IOException
 
 class ScanErrorTest {
     @Test fun classifiesAccessDeniedAndAuthStatusWords() {

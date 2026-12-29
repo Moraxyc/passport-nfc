@@ -1,4 +1,4 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.trust
 
 import org.bouncycastle.asn1.ASN1Integer
 import org.bouncycastle.asn1.x509.Extension

@@ -50,14 +50,20 @@ import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputLayout
 import com.google.android.material.transition.MaterialFadeThrough
+import com.moraxyc.passportreader.chip.parseChipDate
 import com.moraxyc.passportreader.databinding.ActivityMainBinding
-import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
+import com.moraxyc.passportreader.scan.Portrait
+import com.moraxyc.passportreader.scan.ScanError
+import com.moraxyc.passportreader.scan.ScanState
+import com.moraxyc.passportreader.scan.ScanViewModel
+import com.moraxyc.passportreader.trust.Authentication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jmrtd.BACKey
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 internal fun formatMrzName(identifier: String): String =
     identifier.split('<', ' ').filter { it.isNotBlank() }.joinToString(" ")
@@ -344,11 +350,14 @@ class MainActivity : AppCompatActivity() {
             putExtra("gender", mrz.gender.toString())
             putExtra("state", mrz.issuingState)
             putExtra("nationality", mrz.nationality)
-            putExtra("passiveAuth", result.passiveAuth.wireValue)
-            putExtra("revocation", result.crl.status.name)
+            putExtra("passiveAuth", result.authentication.status.wireValue)
+            putExtra("revocation", result.authentication.crl.status.name)
             putExtra("chipAuth", result.passport.files.chipAuth.wireValue)
-            result.photo?.let { putExtra("photo", it) }
-            result.photoBase64?.let { putExtra("photoBase64", it) }
+            when (val portrait = result.portrait) {
+                is Portrait.Preview -> putExtra("photo", portrait.bitmap)
+                is Portrait.Encoded -> putExtra("photoBase64", portrait.base64)
+                null -> Unit
+            }
         }
         setResult(RESULT_OK, data)
         finish()
@@ -359,4 +368,17 @@ class MainActivity : AppCompatActivity() {
         private const val KEY_EXPIRATION_DATE = "expirationDate"
         private const val KEY_BIRTH_DATE = "birthDate"
     }
+}
+
+private val Authentication.wireValue: String get() = when (this) {
+    Authentication.PASS -> "Pass"
+    Authentication.FAILED -> "Failed"
+    Authentication.UNKNOWN -> "Unknown"
+    Authentication.UNSUPPORTED -> "Not supported"
+}
+
+private val ScanError.message: Int get() = when (this) {
+    ScanError.AUTH_FAILED -> R.string.error_auth
+    ScanError.TAG_LOST -> R.string.error_tag_lost
+    ScanError.READ_FAILED -> R.string.error_read
 }

@@ -26,12 +26,18 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.moraxyc.passportreader.chip.ChipImage
+import com.moraxyc.passportreader.chip.PassportData
+import com.moraxyc.passportreader.chip.isRestricted
 import com.moraxyc.passportreader.databinding.ChipImageBinding
 import com.moraxyc.passportreader.databinding.DialogImagePreviewBinding
+import com.moraxyc.passportreader.scan.ScanState
+import com.moraxyc.passportreader.scan.ScanViewModel
+import com.moraxyc.passportreader.trust.Authentication
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 internal fun ChipImage.showPreview(activity: AppCompatActivity) {
     val fm = activity.supportFragmentManager

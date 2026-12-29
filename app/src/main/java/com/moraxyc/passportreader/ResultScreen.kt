@@ -32,6 +32,10 @@ import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 import com.moraxyc.passportreader.databinding.AuthStatusBinding
 import com.moraxyc.passportreader.databinding.ScanResultBinding
+import com.moraxyc.passportreader.scan.Portrait
+import com.moraxyc.passportreader.scan.ScanState
+import com.moraxyc.passportreader.trust.Authentication
+import com.moraxyc.passportreader.trust.Revocation
 import java.time.LocalDate
 import java.time.Period
 import java.time.temporal.ChronoUnit
@@ -103,8 +107,8 @@ internal class ResultScreen(
 
     private fun bindSummary() {
         val chip = passport.files.chipAuth
-        val passive = result.passiveAuth
-        val revocation = when (result.crl.status) {
+        val passive = result.authentication.status
+        val revocation = when (result.authentication.crl.status) {
             Revocation.REVOKED -> R.string.revoked
             Revocation.NOT_REVOKED -> R.string.not_revoked
             Revocation.UNKNOWN -> R.string.unknown
@@ -123,7 +127,7 @@ internal class ResultScreen(
     }
 
     private fun bindNote(card: MaterialCardView, textView: TextView) {
-        val note = when (result.crl.status) {
+        val note = when (result.authentication.crl.status) {
             Revocation.REVOKED -> Triple(
                 R.string.revoked_note,
                 com.google.android.material.R.attr.colorErrorContainer,
@@ -171,8 +175,9 @@ internal class ResultScreen(
         val mrz = passport.mrz
         binding.names.field(R.string.result_last_name, formatMrzName(mrz.primaryIdentifier))
         binding.names.field(R.string.result_first_name, formatMrzName(mrz.secondaryIdentifier))
-        binding.viewPhoto.isVisible = result.photo != null
-        binding.viewPhoto.setImageBitmap(result.photo)
+        val photo = (result.portrait as? Portrait.Preview)?.bitmap
+        binding.viewPhoto.isVisible = photo != null
+        binding.viewPhoto.setImageBitmap(photo)
         binding.viewPhoto.setOnClickListener {
             passport.images.firstOrNull { it.group == 2 || it.group == 5 }?.showPreview(activity)
         }
@@ -252,4 +257,11 @@ internal class ResultScreen(
             onBind(position)
         }
     }
+}
+
+private val Authentication.label: Int get() = when (this) {
+    Authentication.PASS -> R.string.pass
+    Authentication.FAILED -> R.string.failed
+    Authentication.UNKNOWN -> R.string.unknown
+    Authentication.UNSUPPORTED -> R.string.unsupported
 }

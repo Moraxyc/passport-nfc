@@ -1,4 +1,4 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.trust
 
 import org.bouncycastle.asn1.icao.CscaMasterList
 import org.bouncycastle.asn1.x509.Certificate

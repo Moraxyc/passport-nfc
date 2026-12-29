@@ -11,7 +11,9 @@ import android.widget.TextView
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
+import com.moraxyc.passportreader.chip.isRestricted
 import com.moraxyc.passportreader.databinding.ChainStepBinding
+import com.moraxyc.passportreader.scan.ScanState
 import org.bouncycastle.asn1.ASN1ObjectIdentifier
 import org.bouncycastle.asn1.ASN1String
 import org.bouncycastle.asn1.x500.X500Name
@@ -138,7 +140,7 @@ private fun LinearLayout.step(number: Int, title: Int, status: StepStatus): Line
 }
 
 internal fun LinearLayout.showTrust(result: ScanState.Complete) {
-    val verification = result.verification
+    val verification = result.authentication.verification
     val files = result.passport.files
     val sod = files.sod
     heading(R.string.chain)
@@ -173,7 +175,7 @@ internal fun LinearLayout.showTrust(result: ScanState.Complete) {
         row(R.string.algorithm, sod?.digestEncryptionAlgorithm)
         row(R.string.digest, sod?.digestAlgorithm)
     }
-    val crl = result.crl
+    val crl = result.authentication.crl
     if (crl.url != null) {
         heading(R.string.crl)
         field(R.string.source, crl.url.toString())

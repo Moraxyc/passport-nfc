@@ -1,4 +1,4 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.chip
 
 import org.jmrtd.lds.icao.COMFile
 import org.junit.Assert.assertEquals
