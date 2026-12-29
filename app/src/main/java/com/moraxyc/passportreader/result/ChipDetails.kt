@@ -142,126 +142,6 @@ private fun roundedRipple(context: Context, radiusPx: Float): Drawable {
     return RippleDrawable(color, null, mask)
 }
 
-private val PROTOCOL_OID_NAMES = mapOf(
-    "2.23.136.1.1.5" to "Active Authentication",
-    "0.4.0.127.0.7.2.2.1.1" to "Chip Authentication Public Key DH",
-    "0.4.0.127.0.7.2.2.1.2" to "Chip Authentication Public Key ECDH",
-    "0.4.0.127.0.7.2.2.2" to "Terminal Authentication",
-    "0.4.0.127.0.7.2.2.2.1" to "Terminal Authentication RSA",
-    "0.4.0.127.0.7.2.2.2.1.1" to "Terminal Authentication RSA SHA-1",
-    "0.4.0.127.0.7.2.2.2.1.2" to "Terminal Authentication RSA SHA-256",
-    "0.4.0.127.0.7.2.2.2.1.3" to "Terminal Authentication RSA-PSS SHA-1",
-    "0.4.0.127.0.7.2.2.2.1.4" to "Terminal Authentication RSA-PSS SHA-256",
-    "0.4.0.127.0.7.2.2.2.1.5" to "Terminal Authentication RSA SHA-512",
-    "0.4.0.127.0.7.2.2.2.1.6" to "Terminal Authentication RSA-PSS SHA-512",
-    "0.4.0.127.0.7.2.2.2.2" to "Terminal Authentication ECDSA",
-    "0.4.0.127.0.7.2.2.2.2.1" to "Terminal Authentication ECDSA SHA-1",
-    "0.4.0.127.0.7.2.2.2.2.2" to "Terminal Authentication ECDSA SHA-224",
-    "0.4.0.127.0.7.2.2.2.2.3" to "Terminal Authentication ECDSA SHA-256",
-    "0.4.0.127.0.7.2.2.2.2.4" to "Terminal Authentication ECDSA SHA-384",
-    "0.4.0.127.0.7.2.2.2.2.5" to "Terminal Authentication ECDSA SHA-512",
-    "0.4.0.127.0.7.2.2.3.1.1" to "Chip Authentication DH 3DES-CBC-CBC",
-    "0.4.0.127.0.7.2.2.3.1.2" to "Chip Authentication DH AES-128",
-    "0.4.0.127.0.7.2.2.3.1.3" to "Chip Authentication DH AES-192",
-    "0.4.0.127.0.7.2.2.3.1.4" to "Chip Authentication DH AES-256",
-    "0.4.0.127.0.7.2.2.3.2.1" to "Chip Authentication ECDH 3DES-CBC-CBC",
-    "0.4.0.127.0.7.2.2.3.2.2" to "Chip Authentication ECDH AES-128",
-    "0.4.0.127.0.7.2.2.3.2.3" to "Chip Authentication ECDH AES-192",
-    "0.4.0.127.0.7.2.2.3.2.4" to "Chip Authentication ECDH AES-256",
-    "0.4.0.127.0.7.2.2.4.1" to "PACE DH-GM",
-    "0.4.0.127.0.7.2.2.4.1.1" to "PACE DH-GM 3DES-CBC-CBC",
-    "0.4.0.127.0.7.2.2.4.1.2" to "PACE DH-GM AES-128",
-    "0.4.0.127.0.7.2.2.4.1.3" to "PACE DH-GM AES-192",
-    "0.4.0.127.0.7.2.2.4.1.4" to "PACE DH-GM AES-256",
-    "0.4.0.127.0.7.2.2.4.2" to "PACE ECDH-GM",
-    "0.4.0.127.0.7.2.2.4.2.1" to "PACE ECDH-GM 3DES-CBC-CBC",
-    "0.4.0.127.0.7.2.2.4.2.2" to "PACE ECDH-GM AES-128",
-    "0.4.0.127.0.7.2.2.4.2.3" to "PACE ECDH-GM AES-192",
-    "0.4.0.127.0.7.2.2.4.2.4" to "PACE ECDH-GM AES-256",
-    "0.4.0.127.0.7.2.2.4.3" to "PACE DH-IM",
-    "0.4.0.127.0.7.2.2.4.3.1" to "PACE DH-IM 3DES-CBC-CBC",
-    "0.4.0.127.0.7.2.2.4.3.2" to "PACE DH-IM AES-128",
-    "0.4.0.127.0.7.2.2.4.3.3" to "PACE DH-IM AES-192",
-    "0.4.0.127.0.7.2.2.4.3.4" to "PACE DH-IM AES-256",
-    "0.4.0.127.0.7.2.2.4.4" to "PACE ECDH-IM",
-    "0.4.0.127.0.7.2.2.4.4.1" to "PACE ECDH-IM 3DES-CBC-CBC",
-    "0.4.0.127.0.7.2.2.4.4.2" to "PACE ECDH-IM AES-128",
-    "0.4.0.127.0.7.2.2.4.4.3" to "PACE ECDH-IM AES-192",
-    "0.4.0.127.0.7.2.2.4.4.4" to "PACE ECDH-IM AES-256",
-    "0.4.0.127.0.7.2.2.4.6" to "PACE ECDH-CAM",
-    "0.4.0.127.0.7.2.2.4.6.2" to "PACE ECDH-CAM AES-128",
-    "0.4.0.127.0.7.2.2.4.6.3" to "PACE ECDH-CAM AES-192",
-    "0.4.0.127.0.7.2.2.4.6.4" to "PACE ECDH-CAM AES-256",
-    "0.4.0.127.0.7.2.2.5.1.1" to "Restricted Identification DH SHA-1",
-    "0.4.0.127.0.7.2.2.5.1.2" to "Restricted Identification DH SHA-256",
-    "0.4.0.127.0.7.2.2.5.2.1" to "Restricted Identification ECDH SHA-1",
-    "0.4.0.127.0.7.2.2.5.2.2" to "Restricted Identification ECDH SHA-256",
-)
-
-private val PROTOCOL_SYMBOLIC_NAMES = mapOf(
-    "id-AA" to "Active Authentication",
-    "id-PK-DH" to "Chip Authentication Public Key DH",
-    "id-PK-ECDH" to "Chip Authentication Public Key ECDH",
-    "id-TA" to "Terminal Authentication",
-    "id-TA-RSA-v1-5-SHA-1" to "Terminal Authentication RSA SHA-1",
-    "id-TA-RSA-v1-5-SHA-256" to "Terminal Authentication RSA SHA-256",
-    "id-TA-RSA-PSS-SHA-1" to "Terminal Authentication RSA-PSS SHA-1",
-    "id-TA-RSA-PSS-SHA-256" to "Terminal Authentication RSA-PSS SHA-256",
-    "id-TA-RSA-v1-5-SHA-512" to "Terminal Authentication RSA SHA-512",
-    "id-TA-RSA-PSS-SHA-512" to "Terminal Authentication RSA-PSS SHA-512",
-    "id-TA-ECDSA-SHA-1" to "Terminal Authentication ECDSA SHA-1",
-    "id-TA-ECDSA-SHA-224" to "Terminal Authentication ECDSA SHA-224",
-    "id-TA-ECDSA-SHA-256" to "Terminal Authentication ECDSA SHA-256",
-    "id-TA-ECDSA-SHA-384" to "Terminal Authentication ECDSA SHA-384",
-    "id-TA-ECDSA-SHA-512" to "Terminal Authentication ECDSA SHA-512",
-    "id-CA-DH-3DES-CBC-CBC" to "Chip Authentication DH 3DES-CBC-CBC",
-    "id-CA-DH-AES-CBC-CMAC-128" to "Chip Authentication DH AES-128",
-    "id-CA-DH-AES-CBC-CMAC-192" to "Chip Authentication DH AES-192",
-    "id-CA-DH-AES-CBC-CMAC-256" to "Chip Authentication DH AES-256",
-    "id-CA-ECDH-3DES-CBC-CBC" to "Chip Authentication ECDH 3DES-CBC-CBC",
-    "id-CA-ECDH-AES-CBC-CMAC-128" to "Chip Authentication ECDH AES-128",
-    "id-CA-ECDH-AES-CBC-CMAC-192" to "Chip Authentication ECDH AES-192",
-    "id-CA-ECDH-AES-CBC-CMAC-256" to "Chip Authentication ECDH AES-256",
-    "id-PACE-DH-GM" to "PACE DH-GM",
-    "id-PACE-DH-GM-3DES-CBC-CBC" to "PACE DH-GM 3DES-CBC-CBC",
-    "id-PACE-DH-GM-AES-CBC-CMAC-128" to "PACE DH-GM AES-128",
-    "id-PACE-DH-GM-AES-CBC-CMAC-192" to "PACE DH-GM AES-192",
-    "id-PACE-DH-GM-AES-CBC-CMAC-256" to "PACE DH-GM AES-256",
-    "id-PACE-ECDH-GM" to "PACE ECDH-GM",
-    "id-PACE-ECDH-GM-3DES-CBC-CBC" to "PACE ECDH-GM 3DES-CBC-CBC",
-    "id-PACE-ECDH-GM-AES-CBC-CMAC-128" to "PACE ECDH-GM AES-128",
-    "id-PACE-ECDH-GM-AES-CBC-CMAC-192" to "PACE ECDH-GM AES-192",
-    "id-PACE-ECDH-GM-AES-CBC-CMAC-256" to "PACE ECDH-GM AES-256",
-    "id-PACE-DH-IM" to "PACE DH-IM",
-    "id-PACE-DH-IM-3DES-CBC-CBC" to "PACE DH-IM 3DES-CBC-CBC",
-    "id-PACE-DH-IM-AES-CBC-CMAC-128" to "PACE DH-IM AES-128",
-    "id-PACE-DH-IM-AES-CBC-CMAC-192" to "PACE DH-IM AES-192",
-    "id-PACE-DH-IM-AES-CBC-CMAC-256" to "PACE DH-IM AES-256",
-    "id-PACE-ECDH-IM" to "PACE ECDH-IM",
-    "id-PACE-ECDH-IM-3DES-CBC-CBC" to "PACE ECDH-IM 3DES-CBC-CBC",
-    "id-PACE-ECDH-IM-AES-CBC-CMAC-128" to "PACE ECDH-IM AES-128",
-    "id-PACE-ECDH-IM-AES-CBC-CMAC-192" to "PACE ECDH-IM AES-192",
-    "id-PACE-ECDH-IM-AES-CBC-CMAC-256" to "PACE ECDH-IM AES-256",
-    "id-PACE-ECDH-CAM" to "PACE ECDH-CAM",
-    "id-PACE-ECDH-CAM-AES-CBC-CMAC-128" to "PACE ECDH-CAM AES-128",
-    "id-PACE-ECDH-CAM-AES-CBC-CMAC-192" to "PACE ECDH-CAM AES-192",
-    "id-PACE-ECDH-CAM-AES-CBC-CMAC-256" to "PACE ECDH-CAM AES-256",
-)
-
-internal fun formatSecurityProtocol(oid: String): String {
-    PROTOCOL_OID_NAMES[oid]?.let { return "$it ($oid)" }
-    PROTOCOL_SYMBOLIC_NAMES[oid]?.let { return it }
-    val family = when {
-        oid == "0.4.0.127.0.7.2.2.1" || oid.startsWith("0.4.0.127.0.7.2.2.1.") -> "Chip Authentication Public Key"
-        oid.startsWith("0.4.0.127.0.7.2.2.2.") -> "Terminal Authentication"
-        oid == "0.4.0.127.0.7.2.2.3" || oid.startsWith("0.4.0.127.0.7.2.2.3.") -> "Chip Authentication"
-        oid == "0.4.0.127.0.7.2.2.4" || oid.startsWith("0.4.0.127.0.7.2.2.4.") -> "PACE"
-        oid == "0.4.0.127.0.7.2.2.5" || oid.startsWith("0.4.0.127.0.7.2.2.5.") -> "Restricted Identification"
-        else -> null
-    }
-    return if (family != null) "$family ($oid)" else oid
-}
-
 internal fun LinearLayout.showFiles(activity: AppCompatActivity, passport: PassportData) {
     val files = passport.files
     val mrz = passport.mrz
@@ -293,7 +173,7 @@ internal fun LinearLayout.showFiles(activity: AppCompatActivity, passport: Passp
         }
     }
     passport.protocols?.let {
-        field(R.string.protocols, it.map(::formatSecurityProtocol).distinct().joinToString("\n"))
+        field(R.string.protocols, it.map { oid -> formatSecurityProtocol(oid, context::getString) }.distinct().joinToString("\n"))
     }
     passport.activeKey?.let { field(R.string.active_key, it.description()) }
     heading(R.string.files)

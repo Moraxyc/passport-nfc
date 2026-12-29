@@ -98,6 +98,12 @@
     <string name="expired">Expired</string>
     <string name="files">Chip files</string>
     <string name="protocols">Security protocols</string>
+    <string name="protocol_active_auth">Active Authentication</string>
+    <string name="protocol_chip_key">Chip Authentication Public Key</string>
+    <string name="protocol_chip_auth">Chip Authentication</string>
+    <string name="protocol_terminal_auth">Terminal Authentication</string>
+    <string name="protocol_restricted_id">Restricted Identification</string>
+    <string name="protocol_pace" translatable="false">PACE</string>
     <string name="active_key">Active authentication key</string>
     <string name="no_hash">No reference digest</string>
     <string name="unknown_signer">Signer unavailable</string>

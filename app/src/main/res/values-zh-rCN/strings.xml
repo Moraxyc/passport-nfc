@@ -98,6 +98,11 @@
     <string name="expired">已过期</string>
     <string name="files">芯片文件</string>
     <string name="protocols">安全协议</string>
+    <string name="protocol_active_auth">主动认证</string>
+    <string name="protocol_chip_key">芯片认证公钥</string>
+    <string name="protocol_chip_auth">芯片认证</string>
+    <string name="protocol_terminal_auth">终端认证</string>
+    <string name="protocol_restricted_id">受限身份识别</string>
     <string name="active_key">主动认证公钥</string>
     <string name="no_hash">无参考摘要</string>
     <string name="unknown_signer">无法识别签名证书</string>
