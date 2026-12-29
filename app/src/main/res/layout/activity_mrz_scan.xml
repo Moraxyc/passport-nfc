@@ -142,20 +142,21 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/rotate_photo_button"
-                style="@style/Widget.Material3.Button.TonalButton.Icon"
+                style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="8dp"
-                android:text="@string/rotate_photo"
+                android:contentDescription="@string/rotate_photo"
                 app:icon="@drawable/ic_rotate_right" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/repick_photo_button"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="8dp"
-                android:text="@string/choose_photo" />
+                android:contentDescription="@string/choose_photo"
+                app:icon="@drawable/ic_photo_library" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/recognize_crop_button"
