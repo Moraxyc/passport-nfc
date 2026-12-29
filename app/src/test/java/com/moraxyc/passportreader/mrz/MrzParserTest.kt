@@ -1,9 +1,9 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.mrz
 
-import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.LocalDate
 
 class MrzParserTest {
     private val refDate = LocalDate.of(2026, 6, 15)

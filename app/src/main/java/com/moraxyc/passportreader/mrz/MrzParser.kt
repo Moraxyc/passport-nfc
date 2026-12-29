@@ -1,4 +1,4 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.mrz
 
 import java.time.DateTimeException
 import java.time.LocalDate

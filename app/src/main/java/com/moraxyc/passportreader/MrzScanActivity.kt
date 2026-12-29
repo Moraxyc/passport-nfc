@@ -45,6 +45,8 @@ import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import com.google.android.material.snackbar.Snackbar
 import com.moraxyc.passportreader.databinding.ActivityMrzScanBinding
+import com.moraxyc.passportreader.mrz.MrzAccessKey
+import com.moraxyc.passportreader.mrz.MrzConsensus
 import java.time.LocalDate
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean

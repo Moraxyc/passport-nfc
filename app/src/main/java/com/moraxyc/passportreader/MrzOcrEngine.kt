@@ -15,9 +15,12 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.moraxyc.passportreader.mrz.MrzAccessKey
+import com.moraxyc.passportreader.mrz.MrzParser
+import com.moraxyc.passportreader.mrz.MrzTextFragment
+import kotlin.math.max
 import java.io.Closeable
 import java.util.concurrent.Executor
-import kotlin.math.max
 
 internal class MrzOcrEngine : Closeable {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
