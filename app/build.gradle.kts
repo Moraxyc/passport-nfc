@@ -16,6 +16,7 @@ android {
         targetSdk = 37
         versionCode = 24
         versionName = "3.5"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     flavorDimensions += "ocr"
@@ -39,6 +40,19 @@ android {
                 keyPassword = System.getenv("KEY_PASSWORD")
             }
         }
+    }
+
+    sourceSets {
+        getByName("test").kotlin.directories.add("src/sharedTest/java")
+    }
+
+    if (providers.gradleProperty("readmeScreenshots").isPresent) {
+        buildTypes.create("screenshots") {
+            initWith(buildTypes.getByName("debug"))
+            applicationIdSuffix = ".screenshots"
+        }
+        testBuildType = "screenshots"
+        sourceSets.getByName("androidTestScreenshots").kotlin.directories.add("src/sharedTest/java")
     }
 
     buildTypes {
@@ -77,6 +91,8 @@ android {
 dependencies {
     coreLibraryDesugaring(libs.desugar)
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.core)
     implementation(libs.jp2)
     implementation(libs.material)
     implementation(libs.androidx.core.ktx)
