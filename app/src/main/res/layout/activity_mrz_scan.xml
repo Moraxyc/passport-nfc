@@ -11,13 +11,13 @@
         android:layout_height="match_parent"
         app:scaleType="fillCenter" />
 
-    <com.moraxyc.passportreader.MrzPhotoCropView
+    <com.moraxyc.passportreader.mrz.MrzPhotoCropView
         android:id="@+id/photo_crop_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone" />
 
-    <com.moraxyc.passportreader.MrzOverlayView
+    <com.moraxyc.passportreader.mrz.MrzOverlayView
         android:id="@+id/mrz_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />

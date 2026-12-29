@@ -328,19 +328,6 @@ class MrzParserTest {
         assertEquals("E12345678", result?.documentNumber)
     }
 
-    @Test fun consensusLocksNormalKeyInTwoFramesAndRequiresThreeForSuspiciousLetter() {
-        val consensus = MrzConsensus(windowMs = 2_000L)
-        val normal = MrzAccessKey("EA1234567", LocalDate.of(1995, 1, 20), LocalDate.of(2034, 1, 19))
-        assertNull(consensus.record(normal, 100L))
-        assertEquals(normal, consensus.record(normal, 160L))
-
-        consensus.reset()
-        val suspicious = MrzAccessKey("EA1234Z67", LocalDate.of(1995, 1, 20), LocalDate.of(2034, 1, 19))
-        assertNull(consensus.record(suspicious, 100L))
-        assertNull(consensus.record(suspicious, 160L))
-        assertEquals(suspicious, consensus.record(suspicious, 220L))
-    }
-
     private fun buildTd3Line2(
         docRaw: String,
         nationality: String,

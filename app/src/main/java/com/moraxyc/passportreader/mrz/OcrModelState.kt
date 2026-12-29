@@ -1,4 +1,4 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.mrz
 
 internal sealed interface OcrModelState {
     data object Ready : OcrModelState

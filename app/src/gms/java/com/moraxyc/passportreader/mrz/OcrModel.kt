@@ -1,4 +1,4 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.mrz
 
 import android.content.Context
 import android.util.Log

@@ -1,4 +1,4 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.mrz
 
 import android.content.Context
 import com.google.mlkit.vision.text.TextRecognizer

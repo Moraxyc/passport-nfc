@@ -16,77 +16,8 @@ internal data class MrzTextFragment(
     val bottom: Int,
 )
 
-// Letters whose ICAO 9303 check-digit values collide mod 10 with digits (e.g. Z=35 vs 5, G=16 vs 6).
-private val MOD10_DIGIT_COLLIDERS = setOf('Z', 'G', 'Q', 'S', 'I', 'B', 'K', 'U')
-
 // Characters ML Kit's generic Latin model commonly misreads in '<' filler runs (googlesamples/mlkit#354).
 private val FILLER_LOOKALIKES = setOf('<', 'K', 'C', 'S', 'E', 'L', 'X')
-
-internal fun hasSuspiciousMod10Letter(documentNumber: String): Boolean {
-    var seenDigit = false
-    for (c in documentNumber) {
-        if (c in '0'..'9') {
-            seenDigit = true
-        } else if (seenDigit && c in MOD10_DIGIT_COLLIDERS) {
-            return true
-        }
-    }
-    return false
-}
-
-/**
- * Multi-frame consensus for live MRZ scanning:
- * - Normal keys lock on 2 matching frames (~60-100 ms with ML Kit).
- * - Keys containing a mod-10 digit-collider letter inside the numeric body require
- *   3 uncontested matching frames to guard against transient single-frame collisions.
- */
-internal class MrzConsensus(
-    private val windowMs: Long = 2_000L,
-    private val normalHitsRequired: Int = 2,
-    private val suspiciousHitsRequired: Int = 3,
-) {
-    private data class Observation(
-        val key: MrzAccessKey,
-        val timestampMs: Long,
-    )
-
-    private val recent = ArrayDeque<Observation>()
-
-    @Synchronized
-    fun record(key: MrzAccessKey, nowMs: Long): MrzAccessKey? {
-        prune(nowMs)
-        recent.addLast(Observation(key, nowMs))
-        while (recent.size > 6) {
-            recent.removeFirst()
-        }
-
-        val matching = recent.count { it.key == key }
-        val hasConflict = recent.any { it.key != key }
-        val required = if (hasSuspiciousMod10Letter(key.documentNumber) || hasConflict) {
-            suspiciousHitsRequired
-        } else {
-            normalHitsRequired
-        }
-        return if (matching >= required) key else null
-    }
-
-    @Synchronized
-    fun hasPending(nowMs: Long): Boolean {
-        prune(nowMs)
-        return recent.isNotEmpty()
-    }
-
-    @Synchronized
-    fun reset() {
-        recent.clear()
-    }
-
-    private fun prune(nowMs: Long) {
-        while (recent.isNotEmpty() && nowMs - recent.first().timestampMs > windowMs) {
-            recent.removeFirst()
-        }
-    }
-}
 
 internal object MrzParser {
     private const val TD3_LINE_LENGTH = 44

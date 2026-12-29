@@ -1,25 +1,17 @@
 package com.moraxyc.passportreader
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
-import android.util.Log
-import android.util.Size
 import android.view.HapticFeedbackConstants
-import android.view.MotionEvent
-import android.view.Surface
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -28,16 +20,6 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
-import androidx.camera.core.Camera
-import androidx.camera.core.CameraSelector
-import androidx.camera.core.FocusMeteringAction
-import androidx.camera.core.ImageAnalysis
-import androidx.camera.core.ImageProxy
-import androidx.camera.core.Preview
-import androidx.camera.core.resolutionselector.AspectRatioStrategy
-import androidx.camera.core.resolutionselector.ResolutionSelector
-import androidx.camera.core.resolutionselector.ResolutionStrategy
-import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -46,50 +28,28 @@ import androidx.core.view.updatePadding
 import com.google.android.material.snackbar.Snackbar
 import com.moraxyc.passportreader.databinding.ActivityMrzScanBinding
 import com.moraxyc.passportreader.mrz.MrzAccessKey
-import com.moraxyc.passportreader.mrz.MrzConsensus
+import com.moraxyc.passportreader.mrz.MrzCamera
+import com.moraxyc.passportreader.mrz.MrzScanner
+import com.moraxyc.passportreader.mrz.MrzSession
+import com.moraxyc.passportreader.mrz.OcrModelState
 import java.time.LocalDate
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
 
 class MrzScanActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMrzScanBinding
-    private val ocrExecutor = Executors.newSingleThreadExecutor()
-    private val ocrEngine by lazy { MrzOcrEngine() }
-    private val consensus = MrzConsensus()
-    private val pausedForPhoto = AtomicBoolean(false)
-    private val finished = AtomicBoolean(false)
-    private val ocrReady = AtomicBoolean(false)
-    private var ocrModelState: OcrModelState? = null
-    @StringRes private var statusHint = R.string.scan_mrz_hint
-
-    private var cameraProvider: ProcessCameraProvider? = null
-    private var camera: Camera? = null
-    private var imageAnalysis: ImageAnalysis? = null
-    private var torchEnabled = false
-    private var cropBitmap: Bitmap? = null
+    private lateinit var camera: MrzCamera
+    private lateinit var scanner: MrzScanner
+    private val session = MrzSession(
+        onLocking = { binding.mrzOverlay.setLocking(it) },
+        onResult = ::deliverResult,
+    )
     private var permissionRequested = false
-    private var lastDisplayRotation = Surface.ROTATION_0
-    private var displayManager: DisplayManager? = null
-
-    private val displayListener = object : DisplayManager.DisplayListener {
-        override fun onDisplayAdded(displayId: Int) = Unit
-        override fun onDisplayRemoved(displayId: Int) = Unit
-        override fun onDisplayChanged(displayId: Int) {
-            val rotation = currentDisplayRotation()
-            if (rotation != lastDisplayRotation) {
-                lastDisplayRotation = rotation
-                imageAnalysis?.targetRotation = rotation
-                consensus.reset()
-                binding.mrzOverlay.setLocking(false)
-            }
-        }
-    }
+    @StringRes private var statusHint = R.string.scan_mrz_hint
 
     private val requestCameraPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted) {
-            startCamera()
+            camera.start()
         } else {
             showCameraUnavailable(needsSettings = !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA))
         }
@@ -105,9 +65,10 @@ class MrzScanActivity : AppCompatActivity() {
 
     private val backHandler = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
-            if (cropBitmap != null) {
+            if (binding.photoCropView.hasPhoto) {
                 exitCropMode()
             } else {
+                session.close()
                 finish()
             }
         }
@@ -125,28 +86,25 @@ class MrzScanActivity : AppCompatActivity() {
         applyOrientationSpacing(resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
         onBackPressedDispatcher.addCallback(this, backHandler)
 
-        displayManager = getSystemService(DisplayManager::class.java)
-        lastDisplayRotation = currentDisplayRotation()
-        displayManager?.registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
+        scanner = MrzScanner(applicationContext, session)
+        camera = MrzCamera(
+            this, binding, scanner.executor, scanner,
+            onRotation = session::resetOrientation,
+            onReady = ::showLiveCamera,
+            onUnavailable = { showCameraUnavailable(needsSettings = false, noCameraHardware = true) },
+        )
 
         binding.closeButton.setOnClickListener { backHandler.handleOnBackPressed() }
-        binding.torchButton.setOnClickListener { toggleTorch() }
         binding.pickPhotoButton.setOnClickListener { launchPhotoPicker() }
         binding.repickPhotoButton.setOnClickListener { launchPhotoPicker() }
-        binding.rotatePhotoButton.setOnClickListener { rotateCropPhoto() }
+        binding.rotatePhotoButton.setOnClickListener { binding.photoCropView.rotate() }
         binding.recognizeCropButton.setOnClickListener { recognizeManualCrop() }
         binding.cameraPermissionButton.setOnClickListener { onCameraPermissionAction() }
-        setupTapToFocus()
         binding.pickPhotoButton.isEnabled = false
-        // Pre-warm ML Kit recognizer in parallel with camera startup.
-        ocrExecutor.execute {
-            ocrEngine.ensureModel(applicationContext) { state ->
-                runOnUiThread { applyOcrModelState(state) }
-            }
-        }
+        scanner.start(::applyOcrModelState)
 
         if (hasCameraPermission()) {
-            startCamera()
+            camera.start()
         } else {
             permissionRequested = true
             requestCameraPermission.launch(Manifest.permission.CAMERA)
@@ -155,41 +113,23 @@ class MrzScanActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        val rotation = currentDisplayRotation()
-        lastDisplayRotation = rotation
-        imageAnalysis?.targetRotation = rotation
-        consensus.reset()
-        binding.mrzOverlay.setLocking(false)
+        camera.updateRotation()
         applyOrientationSpacing(newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE)
         ViewCompat.requestApplyInsets(binding.scanRoot)
     }
 
     override fun onResume() {
         super.onResume()
-        if (cropBitmap == null && camera == null && hasCameraPermission()) {
-            startCamera()
+        if (!binding.photoCropView.hasPhoto && hasCameraPermission()) {
+            camera.start()
         }
     }
 
     override fun onDestroy() {
-        finished.set(true)
-        displayManager?.unregisterDisplayListener(displayListener)
-        cameraProvider?.unbindAll()
-        clearCropBitmap()
-        ocrExecutor.execute { ocrEngine.close() }
-        ocrExecutor.shutdown()
+        camera.close()
+        scanner.close()
+        binding.photoCropView.setBitmap(null)
         super.onDestroy()
-    }
-
-    private fun currentDisplayRotation(): Int {
-        val fromView = binding.previewView.display?.rotation
-        if (fromView != null) return fromView
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            display?.rotation ?: Surface.ROTATION_0
-        } else {
-            @Suppress("DEPRECATION")
-            windowManager.defaultDisplay.rotation
-        }
     }
 
     private fun applyOrientationSpacing(landscape: Boolean) {
@@ -244,6 +184,7 @@ class MrzScanActivity : AppCompatActivity() {
     }
 
     private fun showCameraUnavailable(needsSettings: Boolean, noCameraHardware: Boolean = false) {
+        if (binding.photoCropView.hasPhoto) return
         binding.previewView.isVisible = false
         binding.mrzOverlay.isVisible = false
         binding.torchButton.isVisible = false
@@ -263,8 +204,6 @@ class MrzScanActivity : AppCompatActivity() {
 
     private fun applyOcrModelState(state: OcrModelState) {
         if (isDestroyed || isFinishing) return
-        ocrModelState = state
-        ocrReady.set(state == OcrModelState.Ready)
         binding.pickPhotoButton.isEnabled = state == OcrModelState.Ready
         renderStatus()
     }
@@ -275,7 +214,7 @@ class MrzScanActivity : AppCompatActivity() {
     }
 
     private fun renderStatus() {
-        when (val state = ocrModelState) {
+        when (val state = scanner.model) {
             is OcrModelState.Downloading -> binding.scanStatusText.text = state.percent
                 ?.let { getString(R.string.ocr_model_downloading_progress, it) }
                 ?: getString(R.string.ocr_model_downloading)
@@ -284,142 +223,13 @@ class MrzScanActivity : AppCompatActivity() {
         }
     }
 
-    private fun startCamera() {
-        val future = ProcessCameraProvider.getInstance(this)
-        future.addListener({
-            if (isDestroyed || isFinishing) return@addListener
-            val provider = try {
-                future.get()
-            } catch (e: Exception) {
-                Log.w(TAG, "CameraProvider unavailable", e)
-                showCameraUnavailable(needsSettings = false, noCameraHardware = true)
-                return@addListener
-            }
-            cameraProvider = provider
-            if (!provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) {
-                showCameraUnavailable(needsSettings = false, noCameraHardware = true)
-                return@addListener
-            }
-
-            val rotation = currentDisplayRotation()
-            lastDisplayRotation = rotation
-
-            val preview = Preview.Builder()
-                .setTargetRotation(rotation)
-                .build()
-                .apply {
-                    surfaceProvider = binding.previewView.surfaceProvider
-                }
-
-            val resolutionSelector = ResolutionSelector.Builder()
-                .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
-                .setResolutionStrategy(
-                    ResolutionStrategy(
-                        Size(1920, 1080),
-                        ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER,
-                    ),
-                )
-                .build()
-
-            val analysis = ImageAnalysis.Builder()
-                .setResolutionSelector(resolutionSelector)
-                .setTargetRotation(rotation)
-                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
-                .build()
-                .apply {
-                    setAnalyzer(ocrExecutor, ::analyzeFrame)
-                }
-
-            try {
-                provider.unbindAll()
-                val bound = provider.bindToLifecycle(
-                    this,
-                    CameraSelector.DEFAULT_BACK_CAMERA,
-                    preview,
-                    analysis,
-                )
-                camera = bound
-                imageAnalysis = analysis
-                torchEnabled = false
-                if (cropBitmap == null) {
-                    binding.cameraUnavailablePanel.isVisible = false
-                    binding.previewView.isVisible = true
-                    binding.mrzOverlay.isVisible = true
-                    showStatus(R.string.scan_mrz_hint)
-                    binding.torchButton.isVisible = bound.cameraInfo.hasFlashUnit()
-                    updateTorchIcon()
-                }
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed to bind camera use cases", e)
-                showCameraUnavailable(needsSettings = false, noCameraHardware = true)
-            }
-        }, ContextCompat.getMainExecutor(this))
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    private fun setupTapToFocus() {
-        binding.previewView.setOnTouchListener { _, event ->
-            if (event.action == MotionEvent.ACTION_UP) {
-                val activeCamera = camera ?: return@setOnTouchListener false
-                val point = binding.previewView.meteringPointFactory.createPoint(event.x, event.y)
-                val action = FocusMeteringAction.Builder(point).build()
-                activeCamera.cameraControl.startFocusAndMetering(action)
-            }
-            true
-        }
-    }
-
-    private fun toggleTorch() {
-        val activeCamera = camera ?: return
-        if (!activeCamera.cameraInfo.hasFlashUnit()) return
-        torchEnabled = !torchEnabled
-        activeCamera.cameraControl.enableTorch(torchEnabled)
-        updateTorchIcon()
-    }
-
-    private fun updateTorchIcon() {
-        binding.torchButton.setIconResource(
-            if (torchEnabled) R.drawable.ic_flash_on else R.drawable.ic_flash_off,
-        )
-    }
-
-    private fun analyzeFrame(imageProxy: ImageProxy) {
-        if (finished.get() || pausedForPhoto.get() || !ocrReady.get()) {
-            imageProxy.close()
-            return
-        }
-        val frameW = imageProxy.width
-        val frameH = imageProxy.height
-        ocrEngine.recognizeImageProxy(imageProxy, ocrExecutor) { key, elapsedMs ->
-            Log.d(TAG, "Frame ${frameW}x${frameH} ms=$elapsedMs hit=${key != null}")
-            if (finished.get() || pausedForPhoto.get()) return@recognizeImageProxy
-
-            val nowMs = System.currentTimeMillis()
-            if (key == null) {
-                if (!consensus.hasPending(nowMs)) {
-                    runOnUiThread {
-                        if (!isDestroyed && !isFinishing && cropBitmap == null) {
-                            binding.mrzOverlay.setLocking(false)
-                        }
-                    }
-                }
-                return@recognizeImageProxy
-            }
-
-            val confirmed = consensus.record(key, nowMs)
-            if (confirmed != null) {
-                if (finished.compareAndSet(false, true)) {
-                    runOnUiThread { deliverResult(confirmed) }
-                }
-            } else {
-                runOnUiThread {
-                    if (!isDestroyed && !isFinishing && cropBitmap == null) {
-                        binding.mrzOverlay.setLocking(true)
-                    }
-                }
-            }
-        }
+    private fun showLiveCamera() {
+        if (binding.photoCropView.hasPhoto) return
+        binding.cameraUnavailablePanel.isVisible = false
+        binding.previewView.isVisible = true
+        binding.mrzOverlay.isVisible = true
+        binding.torchButton.isVisible = camera.hasFlash
+        showStatus(R.string.scan_mrz_hint)
     }
 
     private fun launchPhotoPicker() {
@@ -427,116 +237,56 @@ class MrzScanActivity : AppCompatActivity() {
     }
 
     private fun processGalleryPhoto(uri: Uri) {
-        pausedForPhoto.set(true)
-        consensus.reset()
-        binding.mrzOverlay.setLocking(false)
         binding.busyScrim.isVisible = true
-        ocrExecutor.execute {
-            val bitmap = MrzOcrEngine.decodeGalleryBitmap(this, uri)
+        scanner.readPhoto(uri) { bitmap ->
+            binding.busyScrim.isVisible = false
             if (bitmap == null) {
-                runOnUiThread {
-                    if (isDestroyed || isFinishing) return@runOnUiThread
-                    binding.busyScrim.isVisible = false
-                    if (cropBitmap == null) pausedForPhoto.set(false)
-                    Snackbar.make(binding.root, R.string.photo_load_failed, Snackbar.LENGTH_LONG).show()
-                }
-                return@execute
-            }
-
-            val autoResult = ocrEngine.recognizeFullPhoto(bitmap)
-            runOnUiThread {
-                if (isDestroyed || isFinishing) {
-                    bitmap.recycle()
-                    return@runOnUiThread
-                }
-                binding.busyScrim.isVisible = false
-                if (autoResult != null && finished.compareAndSet(false, true)) {
-                    bitmap.recycle()
-                    deliverResult(autoResult)
-                } else {
-                    enterCropMode(bitmap)
-                }
+                if (!binding.photoCropView.hasPhoto) session.resumeLive()
+                Snackbar.make(binding.root, R.string.photo_load_failed, Snackbar.LENGTH_LONG).show()
+            } else {
+                enterCropMode(bitmap)
             }
         }
     }
 
     private fun enterCropMode(bitmap: Bitmap) {
-        clearCropBitmap()
-        cropBitmap = bitmap
-        pausedForPhoto.set(true)
         binding.previewView.isVisible = false
         binding.cameraUnavailablePanel.isVisible = false
         binding.torchButton.isVisible = false
         binding.photoCropView.isVisible = true
         binding.photoCropView.setBitmap(bitmap)
         binding.mrzOverlay.isVisible = true
-        binding.mrzOverlay.setLocking(false)
         binding.liveActions.isVisible = false
         binding.cropActions.isVisible = true
         showStatus(R.string.scan_mrz_crop_hint)
     }
 
     private fun exitCropMode() {
-        clearCropBitmap()
-        consensus.reset()
+        session.resumeLive()
+        binding.busyScrim.isVisible = false
         binding.photoCropView.setBitmap(null)
         binding.photoCropView.isVisible = false
         binding.cropActions.isVisible = false
         binding.liveActions.isVisible = true
-        binding.mrzOverlay.setLocking(false)
-        pausedForPhoto.set(false)
-
-        val activeCamera = camera
-        if (activeCamera != null) {
-            binding.previewView.isVisible = true
-            binding.mrzOverlay.isVisible = true
-            binding.torchButton.isVisible = activeCamera.cameraInfo.hasFlashUnit()
-            showStatus(R.string.scan_mrz_hint)
-        } else if (hasCameraPermission()) {
-            startCamera()
-        } else {
-            showCameraUnavailable(needsSettings = !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA))
+        when {
+            camera.isBound -> showLiveCamera()
+            hasCameraPermission() -> camera.start()
+            else -> showCameraUnavailable(needsSettings = !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA))
         }
-    }
-
-    private fun rotateCropPhoto() {
-        val current = cropBitmap ?: return
-        val rotated = MrzOcrEngine.rotateBitmap(current, 90)
-        if (rotated !== current) {
-            current.recycle()
-        }
-        cropBitmap = rotated
-        binding.photoCropView.setBitmap(rotated)
     }
 
     private fun recognizeManualCrop() {
         val guideRect = binding.mrzOverlay.getGuideRect()
         val cropped = binding.photoCropView.cropRegion(guideRect) ?: return
         binding.busyScrim.isVisible = true
-        ocrExecutor.execute {
-            val result = try {
-                ocrEngine.recognizeCropBitmap(cropped)
-            } finally {
-                cropped.recycle()
-            }
-            runOnUiThread {
-                if (isDestroyed || isFinishing) return@runOnUiThread
-                binding.busyScrim.isVisible = false
-                if (result != null && finished.compareAndSet(false, true)) {
-                    deliverResult(result)
-                } else {
-                    Snackbar.make(binding.root, R.string.mrz_not_found, Snackbar.LENGTH_LONG).show()
-                }
-            }
+        scanner.readCrop(cropped) {
+            binding.busyScrim.isVisible = false
+            Snackbar.make(binding.root, R.string.mrz_not_found, Snackbar.LENGTH_LONG).show()
         }
     }
 
-    private fun clearCropBitmap() {
-        cropBitmap?.recycle()
-        cropBitmap = null
-    }
-
     private fun deliverResult(key: MrzAccessKey) {
+        if (isDestroyed || isFinishing) return
         val feedback = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             HapticFeedbackConstants.CONFIRM
         } else {
@@ -566,7 +316,6 @@ class MrzScanActivity : AppCompatActivity() {
     }
 
     companion object {
-        private const val TAG = "MrzScanActivity"
         private const val EXTRA_DOCUMENT_NUMBER = "documentNumber"
         private const val EXTRA_DATE_OF_BIRTH = "dateOfBirth"
         private const val EXTRA_DATE_OF_EXPIRY = "dateOfExpiry"

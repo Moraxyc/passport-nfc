@@ -1,4 +1,4 @@
-package com.moraxyc.passportreader
+package com.moraxyc.passportreader.mrz
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -49,7 +49,14 @@ internal class MrzPhotoCropView @JvmOverloads constructor(
         },
     )
 
+    val hasPhoto get() = bitmap != null
+
+    fun rotate() {
+        bitmap?.let { setBitmap(rotateBitmap(it, 90)) }
+    }
+
     fun setBitmap(newBitmap: Bitmap?) {
+        if (bitmap !== newBitmap) bitmap?.recycle()
         bitmap = newBitmap
         fitBitmap()
         invalidate()
@@ -105,7 +112,9 @@ internal class MrzPhotoCropView @JvmOverloads constructor(
         val top = mapped.top.toInt().coerceIn(0, bmp.height - 1)
         val right = mapped.right.toInt().coerceIn(left + 1, bmp.width)
         val bottom = mapped.bottom.toInt().coerceIn(top + 1, bmp.height)
-        return Bitmap.createBitmap(bmp, left, top, right - left, bottom - top)
+        val region = Bitmap.createBitmap(bmp, left, top, right - left, bottom - top)
+        // A full-size crop may alias the displayed bitmap. OCR owns and recycles its copy.
+        return if (region === bmp) bmp.copy(Bitmap.Config.ARGB_8888, false) else region
     }
 
     override fun onDraw(canvas: Canvas) {
