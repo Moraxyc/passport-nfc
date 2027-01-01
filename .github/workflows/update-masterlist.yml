@@ -56,5 +56,5 @@ jobs:
               --base master \
               --head update/masterlist \
               --title "Update CSCA masterList" \
-              --body "Automated update of `app/src/main/assets/masterList` from German BSI CSCA Master List."
+              --body 'Automated update of `app/src/main/assets/masterList` from German BSI CSCA Master List.'
           fi
